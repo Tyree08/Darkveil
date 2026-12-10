@@ -263,4 +263,342 @@
 
     button:hover,
     button.active {
-      background:
+      background: var(--purple-glow);
+      border-color: #d8b4fe;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+    }
+
+    /* Grid & Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.35rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--purple-neon);
+    }
+
+    .card-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--purple-neon);
+      font-weight: 700;
+    }
+
+    .card h3 {
+      margin: 0.3rem 0 0.5rem;
+      font-size: 1.2rem;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Blackhaven Skyline SVG Banner */
+    .skyline-card {
+      background: linear-gradient(180deg, #0b0816 0%, #160c2b 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 4, 8, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--bg-panel);
+      border: 1px solid var(--purple-neon);
+      border-radius: 14px;
+      max-width: 560px;
+      width: 100%;
+      padding: 1.75rem;
+      box-shadow: 0 0 40px rgba(168, 85, 247, 0.45);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      padding: 0.3rem 0.7rem;
+    }
+
+    .modal-field {
+      margin-top: 0.85rem;
+      font-size: 0.92rem;
+    }
+
+    .modal-field strong {
+      color: var(--purple-neon);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">PG-13 Action-Thriller // Official Production Bible</div>
+    <div class="emblem-wrap" aria-hidden="true">
+      <svg viewBox="0 0 100 100" fill="none">
+        <path d="M68 16C44 18 26 38 28 62C30 82 46 94 66 92C50 86 40 70 42 52C44 34 54 22 68 16Z" fill="#a855f7"/>
+        <circle cx="64" cy="52" r="7" fill="#e9d5ff"/>
+      </svg>
+    </div>
+    <h1>DARKVEIL</h1>
+    <p class="tagline">
+      In the rain-slicked shadows of Blackhaven, 20-year-old billionaire inventor Bailey Madison wages a secret war against his former childhood best friend—while fighting to save the estranged brother who doesn't know who he really is.
+    </p>
+  </header>
+
+  <nav>
+    <a href="#hud">Mask HUD &amp; TIMOTHY</a>
+    <a href="#characters">Characters</a>
+    <a href="#blackhaven">Blackhaven &amp; HQ</a>
+    <a href="#vehicles">Vehicle Bay</a>
+    <a href="#story">3-Act Story</a>
+  </nav>
+
+  <main>
+    <!-- SECTION 1: INTERACTIVE HUD -->
+    <section id="hud">
+      <h2 class="section-title">Darkveil Tactical HUD &amp; TIMOTHY AI</h2>
+      <div class="hud-box" id="hud-display">
+        <div class="hud-top-bar">
+          <span id="hud-status">NANOTECH SUIT: STANDBY // M-TECH LINK ACTIVE</span>
+          <span>LOC: BLACKHAVEN // THE VIOLET CROSSING</span>
+        </div>
+
+        <div class="hud-eyes" aria-hidden="true">
+          <div class="eye-glow"></div>
+          <div class="eye-glow right"></div>
+        </div>
+
+        <div class="timothy-box">
+          <div class="timothy-label">TIMOTHY // Holographic AI Interface (American Voice)</div>
+          <div id="timothy-dialogue">"Suit deployment complete, Mr. Madison. Darkveil systems are online."</div>
+        </div>
+
+        <div class="energy-meter-wrap">
+          <div class="energy-label-row">
+            <span>Shadow-Channeling Gloves Output</span>
+            <span id="shadow-energy-text">78%</span>
+          </div>
+          <div class="energy-bar-bg">
+            <div class="energy-bar-fill" id="shadow-energy-fill"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-deploy-suit">Deploy Nanotech Suit</button>
+          <button id="btn-night-vision">Toggle Violet Night Vision</button>
+          <button id="btn-channel-shadow">Channel Shadow Energy</button>
+          <button id="btn-scan-sector">Scan Sector for The Wraith</button>
+          <button id="btn-timothy-comms">Next TIMOTHY Comms</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CHARACTER DOSSIERS -->
+    <section id="characters">
+      <div class="section-title">
+        <span>Character Dossiers</span>
+        <div class="btn-row">
+          <button class="active" data-filter="all">All</button>
+          <button data-filter="Hero">Hero</button>
+          <button data-filter="Ally">Allies</button>
+          <button data-filter="Villain">Villain</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" data-alignment="Hero">
+          <div class="card-tag">Protagonist // Age 20</div>
+          <h3>Bailey Madison — Darkveil</h3>
+          <p>Tony Stark-level genius engineer, CEO of M-Tech Industries, and shadow-powered vigilante operating beneath Blackhaven.</p>
+          <button data-character="bailey">Open Dossier</button>
+        </div>
+
+        <div class="card" data-alignment="Ally">
+          <div class="card-tag">Holographic AI</div>
+          <h3>TIMOTHY</h3>
+          <p>Witty, sarcastic American-voiced AI who controls all three floors of Darkveil's underground headquarters and mask HUD.</p>
+          <button data-character="timothy">Open Dossier</button>
+        </div>
+
+        <div class="card" data-alignment="Ally">
+          <div class="card-tag">Mission Coordinator</div>
+          <h3>Natalie Brooks — OVERWATCH</h3>
+          <p>Bailey's sharp-witted M-Tech executive assistant who deduces his secret identity and becomes his tactical coordinator.</p>
+          <button data-character="natalie">Open Dossier</button>
+        </div>
+
+        <div class="card" data-alignment="Ally">
+          <div class="card-tag">Younger Brother // Age 16</div>
+          <h3>Luke Madison</h3>
+          <p>Estranged from Bailey after their parents' tragic passing; unknowingly pulled into the crossfire of The Wraith's trap.</p>
+          <button data-character="luke">Open Dossier</button>
+        </div>
+
+        <div class="card" data-alignment="Villain">
+          <div class="card-tag">Primary Antagonist // Age 20</div>
+          <h3>Damian Vance — The Wraith</h3>
+          <p>Bailey's childhood best friend turned black-market tech terrorist, wearing a tattered dark cloak over stolen tactical armor.</p>
+          <button data-character="damian">Open Dossier</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: BLACKHAVEN & HEADQUARTERS -->
+    <section id="blackhaven">
+      <h2 class="section-title">Blackhaven &amp; Underground Headquarters</h2>
+
+      <div class="skyline-card">
+        <svg viewBox="0 0 800 160" width="100%" height="140" aria-label="Blackhaven Skyline and The Violet Crossing">
+          <rect width="800" height="160" fill="#090712"/>
+          <!-- M-Tech Tower -->
+          <rect x="85" y="20" width="55" height="140" fill="#151326" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="112" y="45" fill="#c084fc" font-size="16" font-weight="bold" text-anchor="middle">M</text>
+          <!-- City Buildings -->
+          <rect x="160" y="55" width="42" height="105" fill="#11101d"/>
+          <rect x="215" y="40" width="50" height="120" fill="#141224"/>
+          <rect x="640" y="45" width="48" height="115" fill="#11101d"/>
+          <rect x="700" y="30" width="55" height="130" fill="#141224"/>
+          <!-- The Violet Crossing Suspension Bridge -->
+          <line x1="270" y1="125" x2="635" y2="125" stroke="#a855f7" stroke-width="3"/>
+          <line x1="350" y1="45" x2="350" y2="145" stroke="#c084fc" stroke-width="3"/>
+          <line x1="555" y1="45" x2="555" y2="145" stroke="#c084fc" stroke-width="3"/>
+          <path d="M270 125 Q350 45 452 115 Q555 45 635 125" fill="none" stroke="#d8b4fe" stroke-width="2"/>
+          <text x="452" y="150" fill="#9ca3af" font-size="11" letter-spacing="3" text-anchor="middle">THE VIOLET CROSSING — BLACKHAVEN</text>
+        </svg>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-tag">Public Front</div>
+          <h3>M-Tech Industries Tower</h3>
+          <p>A sleek black-and-purple skyscraper in downtown Blackhaven. Features a voice-activated secret elevator and an underground walking tunnel connecting directly to Darkveil's base.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">Secret Surface Entrance</div>
+          <h3>Abandoned Industrial Building</h3>
+          <p>Legally purchased by Bailey Madison. Above ground it appears forgotten and empty—concealing three massive subterranean levels underneath.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">Sub-Levels 1, 2 &amp; 3</div>
+          <h3>3-Floor Underground HQ</h3>
+          <p><strong>Floor 1:</strong> Operations Center &amp; 3D Holographic City Map.<br><strong>Floor 2:</strong> Energy &amp; Robotics R&amp;D Lab.<br><strong>Floor 3:</strong> Suit Vault, Training Room, Living Quarters &amp; Garage.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: VEHICLE BAY -->
+    <section id="vehicles">
+      <div class="section-title">
+        <span>Sub-Level 3 Vehicle Bay</span>
+        <div class="btn-row">
+          <button class="active" data-vehicle="shadowbike">Shadowbike</button>
+          <button data-vehicle="shadowgt">Shadow GT</button>
+          <button data-vehicle="nightwing">Nightwing</button>
+        </div>
+      </div>
+
+      <div class="card" data-vehicle-panel="shadowbike">
+        <div class="card-tag">Rapid Urban Pursuit</div>
+        <h3>The Shadowbike</h3>
+        <p>High-speed matte-black tactical motorcycle with glowing purple accents, whisper-quiet electric drive, and autonomous navigation controlled by TIMOTHY.</p>
+      </div>
+
+      <div class="card" data-vehicle-panel="shadowgt" style="display:none;">
+        <div class="card-tag">Armored Interceptor</div>
+        <h3>The Shadow GT</h3>
+        <p>Reinforced black sports interceptor equipped with onboard threat countermeasures, encrypted satellite uplink, and direct HUD telemetry.</p>
+      </div>
+
+      <div class="card" data-vehicle-panel="nightwing" style="display:none;">
+        <div class="card-tag">Aerial Stealth Transport</div>
+        <h3>The Nightwing</h3>
+        <p>Radar-evading stealth aircraft engineered for rapid aerial deployment across Blackhaven's skyline and The Violet Crossing.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 5: THREE-ACT STORY -->
+    <section id="story">
+      <h2 class="section-title">Three-Act Movie Outline</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="card-tag">Act I // Shadows of Blackhaven</div>
+          <h3>The Double Life</h3>
+          <p>Bailey runs M-Tech Industries by day and patrols Blackhaven as Darkveil by night. While Bailey struggles to reconnect with 16-year-old Luke, a hooded terrorist called The Wraith strikes with stolen experimental tech—and Natalie Brooks begins piecing together Bailey's secret.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">Act II // Ghosts of the Past</div>
+          <h3>Overwatch &amp; Escalation</h3>
+          <p>Natalie uncovers the truth and steps up as OVERWATCH. Meanwhile, The Wraith orchestrates a citywide crisis designed to force Bailey to relive the night his parents died—accidentally trapping Luke in the crossfire.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">Act III // The Violet Crossing</div>
+          <h3>Unmasked</h3>
+          <p>In a climactic battle on The Violet Crossing, Darkveil and The Wraith unmask one another—revealing Bailey and his childhood best friend Damian Vance. Bailey must stop the citywide crisis, save Luke, and confront the past he ran from.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CHARACTER DETAIL MODAL -->
+  <div class="modal-backdrop" id="character-modal">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close">X</button>
+      <div class="card-tag" id="modal-codename">CODENAME</div>
+      <h3 id="modal-name">Character Name</h3>
+      <div class="modal-field"><strong>Role:</strong> <span id="modal-role"></span></div>
+      <div class="modal-field"><strong>Powers / Skills:</strong> <span id="modal-powers"></span></div>
+      <div class="modal-field"><strong>Equipment &amp; Tech:</strong> <span id="modal-gear"></span></div>
+      <div class="modal-field"><strong>Background:</strong> <span id="modal-bio"></span></div>
+    </div>
+  </div>
+
+  <footer>
+    DARKVEIL — Created for GitHub Pages Deployment
+  </footer>
+
+  <!-- External JavaScript File -->
+  <script src="script.js"></script>
+</body>
+</html>
