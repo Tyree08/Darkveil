@@ -1,604 +1,264 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DARKVEIL — Official Movie Pitch &amp; Production Bible</title>
-  <style>
-    :root {
-      --bg-void: #07070c;
-      --bg-panel: #0e0e18;
-      --bg-card: #141423;
-      --purple-neon: #a855f7;
-      --purple-glow: #7e22ce;
-      --purple-soft: rgba(168, 85, 247, 0.16);
-      --cyan-hud: #38bdf8;
-      --danger: #ef4444;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --border-subtle: rgba(168, 85, 247, 0.28);
-    }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+  <meta name="build" content="2026-12-10.1">
+
+  <title>DARKVEIL - The Movie</title>
+
+  <style>
     * {
-      box-sizing: border-box;
       margin: 0;
       padding: 0;
+      box-sizing: border-box;
     }
 
     body {
-      background-color: var(--bg-void);
-      color: var(--text-main);
-      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      line-height: 1.6;
-      overflow-x: hidden;
-      transition: filter 0.3s ease, background-color 0.3s ease;
+      background: #050509;
+      color: white;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
     }
 
-    /* Violet Night Vision Toggle Mode */
-    body.violet-night-vision {
-      background-color: #0b0314;
-      --bg-panel: #160726;
-      --bg-card: #1f0a36;
-      --border-subtle: rgba(192, 132, 252, 0.65);
-    }
-
-    header {
-      background: radial-gradient(circle at top, #1f1035 0%, var(--bg-void) 75%);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 3rem 1.5rem 2.5rem;
-      text-align: center;
+    #screen {
       position: relative;
+      width: 100vw;
+      height: 100vh;
+      min-height: 500px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at center, #25103c 0%, #10091d 40%, #050509 85%);
     }
 
-    .badge {
-      display: inline-block;
-      padding: 0.3rem 0.9rem;
-      border: 1px solid var(--purple-neon);
-      border-radius: 999px;
-      font-size: 0.75rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--purple-neon);
-      background: var(--purple-soft);
-      margin-bottom: 1rem;
+    .city {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 42%;
+      display: flex;
+      align-items: end;
+      justify-content: center;
+      gap: 5px;
+      opacity: 0.65;
+    }
+
+    .building {
+      flex: 1;
+      max-width: 100px;
+      background: linear-gradient(#171323, #08080e);
+      border-top: 2px solid #54227b;
+      box-shadow: 0 0 15px #7b25b8;
+    }
+
+    .building:nth-child(1) { height: 55%; }
+    .building:nth-child(2) { height: 80%; }
+    .building:nth-child(3) { height: 65%; }
+    .building:nth-child(4) { height: 95%; }
+    .building:nth-child(5) { height: 70%; }
+    .building:nth-child(6) { height: 85%; }
+    .building:nth-child(7) { height: 60%; }
+    .building:nth-child(8) { height: 90%; }
+    .building:nth-child(9) { height: 55%; }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 25px;
+      width: 100%;
+      max-width: 750px;
+      animation: appear 1.5s ease;
+    }
+
+    .subtitle {
+      color: #b77aff;
+      letter-spacing: 8px;
+      font-size: 13px;
+      margin-bottom: 20px;
     }
 
     h1 {
-      font-size: clamp(2.5rem, 6vw, 4.5rem);
-      letter-spacing: 0.18em;
-      font-weight: 800;
-      text-transform: uppercase;
-      text-shadow: 0 0 24px rgba(168, 85, 247, 0.65);
+      font-size: clamp(55px, 12vw, 110px);
+      letter-spacing: 10px;
+      color: white;
+      text-shadow:
+        0 0 10px #a94aff,
+        0 0 30px #7c22c8,
+        0 0 65px #58119a;
     }
 
-    .tagline {
-      max-width: 720px;
-      margin: 0.85rem auto 0;
-      color: var(--text-muted);
-      font-size: 1.05rem;
+    .emblem {
+      font-size: 40px;
+      color: #a94aff;
+      margin: 15px;
+      text-shadow: 0 0 20px #9b36ff;
     }
 
-    /* Crescent Emblem SVG */
-    .emblem-wrap {
-      margin: 1.25rem auto 0.5rem;
-      width: 76px;
-      height: 76px;
-      filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.85));
+    .description {
+      color: #c5b6d6;
+      font-size: 15px;
+      letter-spacing: 3px;
+      margin: 15px 0 35px;
     }
 
-    nav {
+    .menu {
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 0.75rem;
-      padding: 1rem;
-      background: rgba(14, 14, 24, 0.92);
-      border-bottom: 1px solid var(--border-subtle);
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      backdrop-filter: blur(8px);
-    }
-
-    nav a {
-      color: var(--text-main);
-      text-decoration: none;
-      font-size: 0.85rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 0.45rem 0.9rem;
-      border-radius: 6px;
-      border: 1px solid transparent;
-      transition: 0.2s;
-    }
-
-    nav a:hover {
-      border-color: var(--purple-neon);
-      background: var(--purple-soft);
-      color: #fff;
-    }
-
-    main {
-      max-width: 1140px;
-      margin: 0 auto;
-      padding: 2rem 1.25rem 4rem;
-    }
-
-    section {
-      margin-bottom: 3.5rem;
-    }
-
-    .section-title {
-      font-size: 1.5rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 1.25rem;
-      padding-left: 0.85rem;
-      border-left: 4px solid var(--purple-neon);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
-    /* Interactive Mask HUD */
-    .hud-box {
-      background: linear-gradient(145deg, #0b0b14, #140f24);
-      border: 1px solid var(--purple-neon);
-      border-radius: 14px;
-      padding: 1.5rem;
-      box-shadow: 0 0 30px rgba(126, 34, 206, 0.25);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hud-box.suit-active {
-      box-shadow: 0 0 42px rgba(168, 85, 247, 0.55);
-      border-color: #d8b4fe;
-    }
-
-    .hud-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      font-family: "Courier New", monospace;
-      font-size: 0.85rem;
-      color: var(--cyan-hud);
-      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-      padding-bottom: 0.75rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .hud-eyes {
-      display: flex;
-      justify-content: center;
-      gap: 2.5rem;
-      margin: 1rem 0;
-    }
-
-    .eye-glow {
-      width: 58px;
-      height: 16px;
-      background: #c084fc;
-      border-radius: 2px 18px 2px 18px;
-      box-shadow: 0 0 18px #a855f7, 0 0 35px #7e22ce;
-    }
-
-    .eye-glow.right {
-      border-radius: 18px 2px 18px 2px;
-    }
-
-    .timothy-box {
-      background: rgba(7, 7, 12, 0.85);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 1rem 1.25rem;
-      margin: 1rem 0;
-    }
-
-    .timothy-label {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      color: var(--purple-neon);
-      font-weight: 700;
-      margin-bottom: 0.35rem;
-    }
-
-    #timothy-dialogue {
-      font-style: italic;
-      color: #e9d5ff;
-      transition: opacity 0.2s ease;
-    }
-
-    .energy-meter-wrap {
-      margin: 1rem 0 1.25rem;
-    }
-
-    .energy-label-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      margin-bottom: 0.35rem;
-      color: var(--text-muted);
-    }
-
-    .energy-bar-bg {
-      width: 100%;
-      height: 12px;
-      background: #1f1f33;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .energy-bar-fill {
-      width: 78%;
-      height: 100%;
-      background: linear-gradient(90deg, #6b21a8, #c084fc);
-      box-shadow: 0 0 12px #a855f7;
-      transition: width 0.3s ease;
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.65rem;
+      gap: 15px;
     }
 
     button {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border-subtle);
-      padding: 0.6rem 1rem;
-      border-radius: 8px;
+      background: rgba(40, 15, 65, 0.8);
+      border: 1px solid #a64dff;
+      color: white;
+      padding: 15px 28px;
+      font-size: 13px;
+      letter-spacing: 2px;
       cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
-      transition: all 0.2s ease;
+      transition: 0.25s;
     }
 
-    button:hover,
-    button.active {
-      background: var(--purple-glow);
-      border-color: #d8b4fe;
-      color: #fff;
-      box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+    button:hover {
+      background: #8429ca;
+      box-shadow: 0 0 20px #9e39ee;
+      transform: translateY(-2px);
     }
 
-    /* Grid & Cards */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 1.35rem;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-    .card:hover {
-      transform: translateY(-3px);
-      border-color: var(--purple-neon);
-    }
-
-    .card-tag {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--purple-neon);
-      font-weight: 700;
-    }
-
-    .card h3 {
-      margin: 0.3rem 0 0.5rem;
-      font-size: 1.2rem;
-    }
-
-    .card p {
-      color: var(--text-muted);
-      font-size: 0.92rem;
-      margin-bottom: 1rem;
-    }
-
-    /* Blackhaven Skyline SVG Banner */
-    .skyline-card {
-      background: linear-gradient(180deg, #0b0816 0%, #160c2b 100%);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 1.25rem;
-      margin-bottom: 1.25rem;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(4, 4, 8, 0.85);
+    #infoPanel {
       display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-      z-index: 100;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-content {
-      background: var(--bg-panel);
-      border: 1px solid var(--purple-neon);
-      border-radius: 14px;
-      max-width: 560px;
-      width: 100%;
-      padding: 1.75rem;
-      box-shadow: 0 0 40px rgba(168, 85, 247, 0.45);
-      position: relative;
-    }
-
-    .modal-close {
       position: absolute;
-      top: 1rem;
-      right: 1rem;
-      background: transparent;
-      border: 1px solid var(--border-subtle);
-      padding: 0.3rem 0.7rem;
+      z-index: 5;
+      inset: 0;
+      background: rgba(3, 2, 8, 0.96);
+      justify-content: center;
+      align-items: center;
+      padding: 25px;
     }
 
-    .modal-field {
-      margin-top: 0.85rem;
-      font-size: 0.92rem;
-    }
-
-    .modal-field strong {
-      color: var(--purple-neon);
-    }
-
-    footer {
+    .panelContent {
+      max-width: 600px;
       text-align: center;
-      padding: 2rem 1rem;
-      border-top: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      font-size: 0.85rem;
+      border: 1px solid #8538c9;
+      padding: 35px;
+      background: #10091b;
+      box-shadow: 0 0 35px #53117e;
+    }
+
+    .panelContent h2 {
+      color: #c48aff;
+      margin-bottom: 20px;
+      letter-spacing: 4px;
+    }
+
+    .panelContent p {
+      color: #d0c4dc;
+      line-height: 1.8;
+      margin-bottom: 25px;
+    }
+
+    #status {
+      position: absolute;
+      z-index: 3;
+      bottom: 15px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      color: #9d7bbb;
+      font-size: 11px;
+      letter-spacing: 2px;
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .description {
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .subtitle {
+        letter-spacing: 4px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
+
 <body>
 
-  <header>
-    <div class="badge">PG-13 Action-Thriller // Official Production Bible</div>
-    <div class="emblem-wrap" aria-hidden="true">
-      <svg viewBox="0 0 100 100" fill="none">
-        <path d="M68 16C44 18 26 38 28 62C30 82 46 94 66 92C50 86 40 70 42 52C44 34 54 22 68 16Z" fill="#a855f7"/>
-        <circle cx="64" cy="52" r="7" fill="#e9d5ff"/>
-      </svg>
+  <main id="screen">
+
+    <div class="city" aria-hidden="true">
+      <div class="building"></div>
+      <div class="building"></div>
+      <div class="building"></div>
+      <div class="building"></div>
+      <div class="building"></div>
+      <div class="building"></div>
+      <div class="building"></div>
+      <div class="building"></div>
+      <div class="building"></div>
     </div>
-    <h1>DARKVEIL</h1>
-    <p class="tagline">
-      In the rain-slicked shadows of Blackhaven, 20-year-old billionaire inventor Bailey Madison wages a secret war against his former childhood best friend—while fighting to save the estranged brother who doesn't know who he really is.
-    </p>
-  </header>
 
-  <nav>
-    <a href="#hud">Mask HUD &amp; TIMOTHY</a>
-    <a href="#characters">Characters</a>
-    <a href="#blackhaven">Blackhaven &amp; HQ</a>
-    <a href="#vehicles">Vehicle Bay</a>
-    <a href="#story">3-Act Story</a>
-  </nav>
+    <section class="content">
 
-  <main>
-    <!-- SECTION 1: INTERACTIVE HUD -->
-    <section id="hud">
-      <h2 class="section-title">Darkveil Tactical HUD &amp; TIMOTHY AI</h2>
-      <div class="hud-box" id="hud-display">
-        <div class="hud-top-bar">
-          <span id="hud-status">NANOTECH SUIT: STANDBY // M-TECH LINK ACTIVE</span>
-          <span>LOC: BLACKHAVEN // THE VIOLET CROSSING</span>
-        </div>
+      <div class="subtitle">A NEW HERO RISES</div>
 
-        <div class="hud-eyes" aria-hidden="true">
-          <div class="eye-glow"></div>
-          <div class="eye-glow right"></div>
-        </div>
+      <h1>DARKVEIL</h1>
 
-        <div class="timothy-box">
-          <div class="timothy-label">TIMOTHY // Holographic AI Interface (American Voice)</div>
-          <div id="timothy-dialogue">"Suit deployment complete, Mr. Madison. Darkveil systems are online."</div>
-        </div>
+      <div class="emblem">☾</div>
 
-        <div class="energy-meter-wrap">
-          <div class="energy-label-row">
-            <span>Shadow-Channeling Gloves Output</span>
-            <span id="shadow-energy-text">78%</span>
-          </div>
-          <div class="energy-bar-bg">
-            <div class="energy-bar-fill" id="shadow-energy-fill"></div>
-          </div>
-        </div>
+      <div class="description">
+        THE SHADOWS HAVE A GUARDIAN
+      </div>
 
-        <div class="btn-row">
-          <button id="btn-deploy-suit">Deploy Nanotech Suit</button>
-          <button id="btn-night-vision">Toggle Violet Night Vision</button>
-          <button id="btn-channel-shadow">Channel Shadow Energy</button>
-          <button id="btn-scan-sector">Scan Sector for The Wraith</button>
-          <button id="btn-timothy-comms">Next TIMOTHY Comms</button>
-        </div>
+      <div class="menu">
+        <button id="startButton">MOVIE STATUS</button>
+        <button id="characterButton">CHARACTERS</button>
+        <button id="worldButton">EXPLORE BLACKHAVEN</button>
+      </div>
+
+    </section>
+
+    <div id="status">PROJECT BUILD 2026-12-10.1</div>
+
+    <section id="infoPanel">
+      <div class="panelContent">
+        <h2 id="panelTitle">DARKVEIL</h2>
+        <p id="panelText"></p>
+        <button id="closeButton">BACK TO MAIN MENU</button>
       </div>
     </section>
 
-    <!-- SECTION 2: CHARACTER DOSSIERS -->
-    <section id="characters">
-      <div class="section-title">
-        <span>Character Dossiers</span>
-        <div class="btn-row">
-          <button class="active" data-filter="all">All</button>
-          <button data-filter="Hero">Hero</button>
-          <button data-filter="Ally">Allies</button>
-          <button data-filter="Villain">Villain</button>
-        </div>
-      </div>
-
-      <div class="grid">
-        <div class="card" data-alignment="Hero">
-          <div class="card-tag">Protagonist // Age 20</div>
-          <h3>Bailey Madison — Darkveil</h3>
-          <p>Tony Stark-level genius engineer, CEO of M-Tech Industries, and shadow-powered vigilante operating beneath Blackhaven.</p>
-          <button data-character="bailey">Open Dossier</button>
-        </div>
-
-        <div class="card" data-alignment="Ally">
-          <div class="card-tag">Holographic AI</div>
-          <h3>TIMOTHY</h3>
-          <p>Witty, sarcastic American-voiced AI who controls all three floors of Darkveil's underground headquarters and mask HUD.</p>
-          <button data-character="timothy">Open Dossier</button>
-        </div>
-
-        <div class="card" data-alignment="Ally">
-          <div class="card-tag">Mission Coordinator</div>
-          <h3>Natalie Brooks — OVERWATCH</h3>
-          <p>Bailey's sharp-witted M-Tech executive assistant who deduces his secret identity and becomes his tactical coordinator.</p>
-          <button data-character="natalie">Open Dossier</button>
-        </div>
-
-        <div class="card" data-alignment="Ally">
-          <div class="card-tag">Younger Brother // Age 16</div>
-          <h3>Luke Madison</h3>
-          <p>Estranged from Bailey after their parents' tragic passing; unknowingly pulled into the crossfire of The Wraith's trap.</p>
-          <button data-character="luke">Open Dossier</button>
-        </div>
-
-        <div class="card" data-alignment="Villain">
-          <div class="card-tag">Primary Antagonist // Age 20</div>
-          <h3>Damian Vance — The Wraith</h3>
-          <p>Bailey's childhood best friend turned black-market tech terrorist, wearing a tattered dark cloak over stolen tactical armor.</p>
-          <button data-character="damian">Open Dossier</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 3: BLACKHAVEN & HEADQUARTERS -->
-    <section id="blackhaven">
-      <h2 class="section-title">Blackhaven &amp; Underground Headquarters</h2>
-
-      <div class="skyline-card">
-        <svg viewBox="0 0 800 160" width="100%" height="140" aria-label="Blackhaven Skyline and The Violet Crossing">
-          <rect width="800" height="160" fill="#090712"/>
-          <!-- M-Tech Tower -->
-          <rect x="85" y="20" width="55" height="140" fill="#151326" stroke="#a855f7" stroke-width="1.5"/>
-          <text x="112" y="45" fill="#c084fc" font-size="16" font-weight="bold" text-anchor="middle">M</text>
-          <!-- City Buildings -->
-          <rect x="160" y="55" width="42" height="105" fill="#11101d"/>
-          <rect x="215" y="40" width="50" height="120" fill="#141224"/>
-          <rect x="640" y="45" width="48" height="115" fill="#11101d"/>
-          <rect x="700" y="30" width="55" height="130" fill="#141224"/>
-          <!-- The Violet Crossing Suspension Bridge -->
-          <line x1="270" y1="125" x2="635" y2="125" stroke="#a855f7" stroke-width="3"/>
-          <line x1="350" y1="45" x2="350" y2="145" stroke="#c084fc" stroke-width="3"/>
-          <line x1="555" y1="45" x2="555" y2="145" stroke="#c084fc" stroke-width="3"/>
-          <path d="M270 125 Q350 45 452 115 Q555 45 635 125" fill="none" stroke="#d8b4fe" stroke-width="2"/>
-          <text x="452" y="150" fill="#9ca3af" font-size="11" letter-spacing="3" text-anchor="middle">THE VIOLET CROSSING — BLACKHAVEN</text>
-        </svg>
-      </div>
-
-      <div class="grid">
-        <div class="card">
-          <div class="card-tag">Public Front</div>
-          <h3>M-Tech Industries Tower</h3>
-          <p>A sleek black-and-purple skyscraper in downtown Blackhaven. Features a voice-activated secret elevator and an underground walking tunnel connecting directly to Darkveil's base.</p>
-        </div>
-        <div class="card">
-          <div class="card-tag">Secret Surface Entrance</div>
-          <h3>Abandoned Industrial Building</h3>
-          <p>Legally purchased by Bailey Madison. Above ground it appears forgotten and empty—concealing three massive subterranean levels underneath.</p>
-        </div>
-        <div class="card">
-          <div class="card-tag">Sub-Levels 1, 2 &amp; 3</div>
-          <h3>3-Floor Underground HQ</h3>
-          <p><strong>Floor 1:</strong> Operations Center &amp; 3D Holographic City Map.<br><strong>Floor 2:</strong> Energy &amp; Robotics R&amp;D Lab.<br><strong>Floor 3:</strong> Suit Vault, Training Room, Living Quarters &amp; Garage.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 4: VEHICLE BAY -->
-    <section id="vehicles">
-      <div class="section-title">
-        <span>Sub-Level 3 Vehicle Bay</span>
-        <div class="btn-row">
-          <button class="active" data-vehicle="shadowbike">Shadowbike</button>
-          <button data-vehicle="shadowgt">Shadow GT</button>
-          <button data-vehicle="nightwing">Nightwing</button>
-        </div>
-      </div>
-
-      <div class="card" data-vehicle-panel="shadowbike">
-        <div class="card-tag">Rapid Urban Pursuit</div>
-        <h3>The Shadowbike</h3>
-        <p>High-speed matte-black tactical motorcycle with glowing purple accents, whisper-quiet electric drive, and autonomous navigation controlled by TIMOTHY.</p>
-      </div>
-
-      <div class="card" data-vehicle-panel="shadowgt" style="display:none;">
-        <div class="card-tag">Armored Interceptor</div>
-        <h3>The Shadow GT</h3>
-        <p>Reinforced black sports interceptor equipped with onboard threat countermeasures, encrypted satellite uplink, and direct HUD telemetry.</p>
-      </div>
-
-      <div class="card" data-vehicle-panel="nightwing" style="display:none;">
-        <div class="card-tag">Aerial Stealth Transport</div>
-        <h3>The Nightwing</h3>
-        <p>Radar-evading stealth aircraft engineered for rapid aerial deployment across Blackhaven's skyline and The Violet Crossing.</p>
-      </div>
-    </section>
-
-    <!-- SECTION 5: THREE-ACT STORY -->
-    <section id="story">
-      <h2 class="section-title">Three-Act Movie Outline</h2>
-      <div class="grid">
-        <div class="card">
-          <div class="card-tag">Act I // Shadows of Blackhaven</div>
-          <h3>The Double Life</h3>
-          <p>Bailey runs M-Tech Industries by day and patrols Blackhaven as Darkveil by night. While Bailey struggles to reconnect with 16-year-old Luke, a hooded terrorist called The Wraith strikes with stolen experimental tech—and Natalie Brooks begins piecing together Bailey's secret.</p>
-        </div>
-        <div class="card">
-          <div class="card-tag">Act II // Ghosts of the Past</div>
-          <h3>Overwatch &amp; Escalation</h3>
-          <p>Natalie uncovers the truth and steps up as OVERWATCH. Meanwhile, The Wraith orchestrates a citywide crisis designed to force Bailey to relive the night his parents died—accidentally trapping Luke in the crossfire.</p>
-        </div>
-        <div class="card">
-          <div class="card-tag">Act III // The Violet Crossing</div>
-          <h3>Unmasked</h3>
-          <p>In a climactic battle on The Violet Crossing, Darkveil and The Wraith unmask one another—revealing Bailey and his childhood best friend Damian Vance. Bailey must stop the citywide crisis, save Luke, and confront the past he ran from.</p>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <!-- CHARACTER DETAIL MODAL -->
-  <div class="modal-backdrop" id="character-modal">
-    <div class="modal-content">
-      <button class="modal-close" id="modal-close">X</button>
-      <div class="card-tag" id="modal-codename">CODENAME</div>
-      <h3 id="modal-name">Character Name</h3>
-      <div class="modal-field"><strong>Role:</strong> <span id="modal-role"></span></div>
-      <div class="modal-field"><strong>Powers / Skills:</strong> <span id="modal-powers"></span></div>
-      <div class="modal-field"><strong>Equipment &amp; Tech:</strong> <span id="modal-gear"></span></div>
-      <div class="modal-field"><strong>Background:</strong> <span id="modal-bio"></span></div>
-    </div>
-  </div>
+  <script src="app.js?v=2026-12-10.1"></script>
 
-  <footer>
-    DARKVEIL — Created for GitHub Pages Deployment
-  </footer>
-
-  <!-- External JavaScript File -->
-  <script src="script.js"></script>
 </body>
 </html>
