@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DARKVEIL | Official Interactive Movie Production Bible</title>
+  <!-- Load Google Fonts: Orbitron for high-tech HUD & Inter for clean readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@500;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       DARKVEIL DESIGN TOKENS & ROOT VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #06060b;
+      --bg-surface: #0d0d17;
+      --bg-card: rgba(16, 16, 28, 0.78);
+      --bg-card-hover: rgba(24, 22, 42, 0.92);
+      --purple-deep: #3c096c;
+      --purple-primary: #7b2cbf;
+      --purple-neon: #9d4edd;
+      --purple-glow: #c77dff;
+      --purple-bright: #e0aaff;
+      --cyan-holo: #4cc9f0;
+      --red-alert: #ff2a5f;
+      --text-main: #f3f1fa;
+      --text-muted: #a19bb8;
+      --border-subtle: rgba(157, 78, 221, 0.22);
+      --border-glow: rgba(199, 125, 255, 0.55);
+      --font-display: 'Orbitron', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    /* ==========================================================================
+       BASE RESET & GLOBAL LAYOUT
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Subtle futuristic grid & atmospheric glow background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(123, 44, 191, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(76, 201, 240, 0.08) 0%, transparent 45%),
+        linear-gradient(rgba(157, 78, 221, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(157, 78, 221, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      pointer-events: none;
+      z-index: -2;
+    }
+
+    canvas#shadowParticles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* ==========================================================================
+       TYPOGRAPHY & GLOW EFFECTS
+       ========================================================================== */
+    .font-display {
+      font-family: var(--font-display);
+      letter-spacing: 0.06em;
+    }
+
+    .font-mono {
+      font-family: var(--font-mono);
+    }
+
+    .text-gradient {
+      background: linear-gradient(135deg, #ffffff 10%, var(--purple-bright) 55%, var(--purple-neon) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .neon-glow {
+      text-shadow: 0 0 18px rgba(157, 78, 221, 0.65), 0 0 36px rgba(123, 44, 191, 0.4);
+    }
+
+    .section-header {
+      margin-bottom: 2.5rem;
+    }
+
+    .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--purple-glow);
+      background: rgba(157, 78, 221, 0.12);
+      border: 1px solid var(--border-subtle);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 0.85rem;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 3.5vw, 2.65rem);
+      font-weight: 800;
+      text-transform: uppercase;
+      line-height: 1.15;
+      margin-bottom: 0.65rem;
+    }
+
+    .section-subtitle {
+      color: var(--text-muted);
+      max-width: 680px;
+      font-size: 1rem;
+    }
+
+    /* ==========================================================================
+       NAVIGATION BAR
+       ========================================================================== */
+    header.navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(6, 6, 11, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.25rem;
+      letter-spacing: 0.14em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .nav-links a {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--purple-bright);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      background: linear-gradient(135deg, var(--purple-primary), var(--purple-neon));
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.7rem 1.35rem;
+      border-radius: 12px;
+      border: 1px solid rgba(224, 170, 255, 0.35);
+      box-shadow: 0 8px 24px rgba(123, 44, 191, 0.38);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(157, 78, 221, 0.58);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      background: rgba(157, 78, 221, 0.1);
+      color: var(--purple-bright);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.7rem 1.35rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(157, 78, 221, 0.2);
+      border-color: var(--border-glow);
+    }
+
+    /* ==========================================================================
+       HERO SECTION & SKYLINE SHOWCASE
+       ========================================================================== */
+    .hero {
+      position: relative;
+      padding: 4.5rem 0 3.5rem;
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(19, 18, 34, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--purple-bright);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 6vw, 4.8rem);
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    .hero-tagline {
+      font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+      color: var(--text-muted);
+      max-width: 600px;
+      margin-bottom: 2rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .stat-item span {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--purple-glow);
+    }
+
+    .stat-item small {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    /* Emblem & Suit Preview Card */
+    .emblem-card {
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, rgba(157, 78, 221, 0.25), rgba(10, 10, 18, 0.94) 72%);
+      border: 1px solid var(--border-glow);
+      border-radius: 24px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), inset 0 0 32px rgba(157, 78, 221, 0.14);
+    }
+
+    .emblem-pulse {
+      animation: pulseGlow 3.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 14px rgba(157, 78, 221, 0.65)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 28px rgba(224, 170, 255, 0.95)); transform: scale(1.03); }
+    }
+
+    /* Blackhaven & The Violet Crossing SVG Panorama */
+    .skyline-banner {
+      margin-top: 3rem;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: linear-gradient(180deg, #070711 0%, #120924 100%);
+      position: relative;
+    }
+
+    .skyline-caption {
+      position: absolute;
+      bottom: 1rem;
+      left: 1.25rem;
+      right: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(6, 6, 12, 0.78);
+      backdrop-filter: blur(8px);
+      padding: 0.65rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+    }
+
+    /* ==========================================================================
+       SECTION SPACING & GLASS CARDS
+       ========================================================================== */
+    section.block-section {
+      padding: 4.5rem 0;
+      border-top: 1px solid rgba(157, 78, 221, 0.12);
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: var(--border-glow);
+      background: var(--bg-card-hover);
+    }
+
+    /* ==========================================================================
+       INTERACTIVE DARKVEIL MASK HUD & TIMOTHY AI SIMULATOR
+       ========================================================================== */
+    .hud-shell {
+      background: linear-gradient(145deg, rgba(11, 11, 20, 0.96), rgba(20, 12, 36, 0.94));
+      border: 2px solid var(--border-glow);
+      border-radius: 24px;
+      padding: 1.75rem;
+      position: relative;
+      box-shadow: 0 0 50px rgba(123, 44, 191, 0.22);
+    }
+
+    .hud-shell.night-vision {
+      background: linear-gradient(145deg, rgba(16, 6, 30, 0.98), rgba(45, 12, 82, 0.92));
+      box-shadow: 0 0 65px rgba(199, 125, 255, 0.36);
+    }
+
+    .hud-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 1.5rem;
+    }
+
+    .hud-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan-holo);
+      background: rgba(76, 201, 240, 0.1);
+      border: 1px solid rgba(76, 201, 240, 0.35);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan-holo);
+      box-shadow: 0 0 10px var(--cyan-holo);
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 1.25rem;
+    }
+
+    .hud-panel {
+      background: rgba(6, 6, 13, 0.75);
+      border: 1px solid rgba(157, 78, 221, 0.25);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+
+    .hud-panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--purple-glow);
+      margin-bottom: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.45rem 0 0.85rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--purple-primary), var(--purple-bright));
+      box-shadow: 0 0 12px var(--purple-neon);
+      transition: width 0.5s ease;
+    }
+
+    .radar-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: radial-gradient(circle, rgba(123, 44, 191, 0.22) 0%, rgba(5, 5, 10, 0.95) 75%);
+      border-radius: 14px;
+      border: 1px solid rgba(199, 125, 255, 0.3);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .radar-sweep {
+      position: absolute;
+      width: 140%;
+      height: 140%;
+      background: conic-gradient(from 0deg, rgba(157, 78, 221, 0.32), transparent 32%);
+      animation: radarSpin 4s linear infinite;
+    }
+
+    @keyframes radarSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .timothy-terminal {
+      margin-top: 1.25rem;
+      background: rgba(76, 201, 240, 0.06);
+      border: 1px solid rgba(76, 201, 240, 0.3);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .timothy-quote {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: #d8f3ff;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    /* ==========================================================================
+       CHARACTER DOSSIERS
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .filter-btn {
+      padding: 0.55rem 1.1rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(18, 18, 30, 0.85);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      background: rgba(157, 78, 221, 0.22);
+      border-color: var(--purple-glow);
+      color: #fff;
+    }
+
+    .cast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.35rem;
+    }
+
+    .char-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .char-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .char-role-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      background: rgba(157, 78, 221, 0.18);
+      color: var(--purple-bright);
+      border: 1px solid rgba(199, 125, 255, 0.3);
+    }
+
+    .char-role-tag.villain {
+      background: rgba(255, 42, 95, 0.16);
+      color: #ff85a3;
+      border-color: rgba(255, 42, 95, 0.35);
+    }
+
+    .char-role-tag.ai {
+      background: rgba(76, 201, 240, 0.16);
+      color: #90e0ef;
+      border-color: rgba(76, 201, 240, 0.35);
+    }
+
+    .char-name {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.15rem;
+    }
+
+    .char-alias {
+      font-size: 0.85rem;
+      color: var(--purple-glow);
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .char-bio {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.15rem;
+    }
+
+    .char-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .meta-chip {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+    }
+
+    /* ==========================================================================
+       WORLD, HQ & VEHICLE TABS
+       ========================================================================== */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .tab-btn {
+      padding: 0.7rem 1.2rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      background: rgba(15, 15, 26, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(123, 44, 191, 0.45), rgba(157, 78, 221, 0.25));
+      border-color: var(--purple-glow);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(123, 44, 191, 0.28);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .world-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .floor-badge {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      color: var(--purple-bright);
+      letter-spacing: 0.1em;
+      margin-bottom: 0.4rem;
+    }
+
+    /* ==========================================================================
+       3-ACT STORYBOARD TIMELINE
+       ========================================================================== */
+    .acts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.35rem;
+    }
+
+    .act-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .act-number {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--purple-glow);
+      letter-spacing: 0.15em;
+      margin-bottom: 0.45rem;
+    }
+
+    .act-title {
+      font-family: var(--font-display);
+      font-size: 1.22rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .act-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .act-list li {
+      padding-left: 1.15rem;
+      position: relative;
+    }
+
+    .act-list li::before {
+      content: "▹";
+      position: absolute;
+      left: 0;
+      color: var(--purple-glow);
+    }
+
+    /* ==========================================================================
+       GITHUB DEPLOYMENT & EXPORT BOX
+       ========================================================================== */
+    .github-box {
+      background: linear-gradient(135deg, rgba(16, 16, 28, 0.95), rgba(34, 14, 58, 0.88));
+      border: 1px solid var(--border-glow);
+      border-radius: 22px;
+      padding: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+
+    /* ==========================================================================
+       CUSTOM MODAL DIALOG (NO alert() OR confirm())
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 3, 8, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-content {
+      width: 100%;
+      max-width: 620px;
+      background: #0e0e1a;
+      border: 1px solid var(--border-glow);
+      border-radius: 22px;
+      padding: 1.75rem;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85);
+      position: relative;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .toast-notification {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #17122b;
+      border: 1px solid var(--purple-glow);
+      color: #fff;
+      padding: 0.85rem 1.25rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      transform: translateY(140%);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 120;
+    }
+
+    .toast-notification.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .hero-grid, .hud-grid, .acts-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Floating Shadow Particles Canvas -->
+  <canvas id="shadowParticles"></canvas>
+
+  <!-- ========================================================================
+       STICKY HEADER NAVIGATION
+       ======================================================================== -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <!-- Custom SVG: M-Tech Industries & Crescent Shadow Emblem -->
+        <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" stroke="#9d4edd" stroke-width="2.5" fill="#0c0a18" />
+          <path d="M38 14C26 16 18 25 18 36C18 45 25 51 35 51C28 47 25 40 27 31C29 22 34 17 38 14Z" fill="#c77dff" />
+          <circle cx="42" cy="27" r="3" fill="#e0aaff" />
+        </svg>
+        <span>DARKVEIL</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <a href="#hud-simulator">Mask HUD & TIMOTHY</a>
+        <a href="#characters">Cast & Dossiers</a>
+        <a href="#world-tech">Blackhaven & HQ</a>
+        <a href="#story-acts">3-Act Story</a>
+        <a href="#github-ready">GitHub Ready</a>
+      </nav>
+
+      <button class="btn-primary" onclick="triggerSuitSequence()">
+        <span>⚡ Deploy Nanotech Suit</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       HERO BANNER & BLACKHAVEN SKYLINE
+       ======================================================================== -->
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-badges">
+              <span class="badge">ORIGINAL MOTION PICTURE PITCH</span>
+              <span class="badge">SETTING: BLACKHAVEN</span>
+              <span class="badge">M-TECH INDUSTRIES</span>
+            </div>
+
+            <h1 class="hero-title text-gradient neon-glow">DARKVEIL</h1>
+            <p class="hero-tagline">
+              At twenty years old, billionaire engineering prodigy <strong>Bailey Madison</strong> protects the neon-lit shadows of Blackhaven with genius-level technology and experimental shadow manipulation—unaware that the masked terrorist tearing his city apart is his former childhood best friend.
+            </p>
+
+            <div class="hero-actions">
+              <a href="#hud-simulator" class="btn-primary">Launch Mask HUD</a>
+              <a href="#story-acts" class="btn-secondary">Explore 3-Act Plot</a>
+              <button class="btn-secondary" onclick="openModal('mtechModal')">M-Tech Profile</button>
+            </div>
+
+            <div class="hero-stats">
+              <div class="stat-item">
+                <span>BAILEY MADISON</span>
+                <small>Age 20 • Genius CEO & Hero</small>
+              </div>
+              <div class="stat-item">
+                <span>TIMOTHY & OVERWATCH</span>
+                <small>Holographic AI & Mission Control</small>
+              </div>
+              <div class="stat-item">
+                <span>THE WRAITH</span>
+                <small>Damian Vance • Former Best Friend</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom SVG: Darkveil's Crescent Shadow Emblem & Visor -->
+          <div class="emblem-card">
+            <div class="font-mono" style="font-size: 0.72rem; color: var(--purple-glow); letter-spacing: 0.16em; margin-bottom: 1rem;">
+              SUIT MARK IV • NANOTECH + ENGINEERED ARMOR
+            </div>
+
+            <svg class="emblem-pulse" width="210" height="210" viewBox="0 0 240 240" fill="none" role="img" aria-label="Darkveil Crescent Shadow Chest Emblem and Glowing Purple Eyes">
+              <defs>
+                <radialGradient id="veilGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#c77dff" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#090812" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="crescentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f3d5ff" />
+                  <stop offset="50%" stop-color="#9d4edd" />
+                  <stop offset="100%" stop-color="#5a189a" />
+                </linearGradient>
+              </defs>
+              <circle cx="120" cy="120" r="110" fill="url(#veilGlow)" />
+              <!-- Hexagonal Armor Frame -->
+              <polygon points="120,18 206,68 206,172 120,222 34,172 34,68" fill="#0a0914" stroke="#7b2cbf" stroke-width="3" />
+              <polygon points="120,30 194,74 194,166 120,210 46,166 46,74" fill="none" stroke="rgba(199,125,255,0.28)" stroke-width="1.5" />
+              <!-- Crescent Shadow Chest Emblem -->
+              <path d="M142 54C102 60 74 92 74 130C74 162 98 186 134 186C110 172 98 146 105 114C112 82 128 64 142 54Z" fill="url(#crescentGrad)" />
+              <!-- Darkveil Glowing Purple Mask Eyes -->
+              <path d="M128 106L154 98L148 112L128 112Z" fill="#e0aaff" />
+              <path d="M182 106L156 98L162 112L182 112Z" fill="#e0aaff" />
+            </svg>
+
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 1rem;">
+              <strong>Chest Emblem:</strong> Crescent Shadow &bull; <strong>Eyes:</strong> Glowing Purple
+            </p>
+          </div>
+        </div>
+
+        <!-- Custom SVG Panorama: Blackhaven & The Violet Crossing -->
+        <div class="skyline-banner">
+          <svg viewBox="0 0 1200 260" width="100%" height="auto" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Blackhaven City Skyline and The Violet Crossing Bridge">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#06060e" />
+                <stop offset="100%" stop-color="#190b33" />
+              </linearGradient>
+              <linearGradient id="bridgePurple" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7b2cbf" />
+                <stop offset="50%" stop-color="#e0aaff" />
+                <stop offset="100%" stop-color="#7b2cbf" />
+              </linearGradient>
+            </defs>
+            <rect width="1200" height="260" fill="url(#skyGrad)" />
+            <!-- Distant Skyline Towers -->
+            <rect x="40" y="95" width="55" height="165" fill="#0d0c1d" />
+            <rect x="110" y="65" width="70" height="195" fill="#100e24" />
+            <!-- M-Tech Industries Black & Purple Skyscraper -->
+            <rect x="205" y="24" width="82" height="236" fill="#090812" stroke="#9d4edd" stroke-width="2" />
+            <line x1="222" y1="32" x2="222" y2="250" stroke="#9d4edd" stroke-width="2" />
+            <line x1="270" y1="32" x2="270" y2="250" stroke="#9d4edd" stroke-width="2" />
+            <text x="246" y="54" fill="#e0aaff" font-family="Orbitron, sans-serif" font-size="16" font-weight="900" text-anchor="middle">M</text>
+
+            <rect x="310" y="85" width="60" height="175" fill="#0d0c1d" />
+            <rect x="920" y="75" width="75" height="185" fill="#0f0d21" />
+            <rect x="1015" y="45" width="68" height="215" fill="#0b0a18" />
+            <rect x="1100" y="100" width="65" height="160" fill="#0e0c1f" />
+
+            <!-- THE VIOLET CROSSING SUSPENSION BRIDGE -->
+            <rect x="490" y="60" width="14" height="200" fill="#1b1433" stroke="#c77dff" stroke-width="1.5" />
+            <rect x="760" y="60" width="14" height="200" fill="#1b1433" stroke="#c77dff" stroke-width="1.5" />
+            <!-- Suspension Cables -->
+            <path d="M370 175 Q435 140 497 65 Q632 175 767 65 Q835 140 920 175" fill="none" stroke="url(#bridgePurple)" stroke-width="3" />
+            <path d="M370 183 Q435 150 497 78 Q632 183 767 78 Q835 150 920 183" fill="none" stroke="rgba(199,125,255,0.45)" stroke-width="1.5" />
+            <!-- Bridge Deck -->
+            <line x1="350" y1="185" x2="940" y2="185" stroke="#e0aaff" stroke-width="4" />
+            <!-- Water Reflection -->
+            <rect x="0" y="220" width="1200" height="40" fill="#06050d" opacity="0.88" />
+            <line x1="420" y1="234" x2="860" y2="234" stroke="#9d4edd" stroke-width="2" stroke-dasharray="14 10" />
+          </svg>
+          <div class="skyline-caption">
+            <span><strong>BLACKHAVEN LANDMARK:</strong> The Violet Crossing &amp; M-Tech Industries Tower</span>
+            <span class="font-mono" style="color: var(--purple-glow);">POPULATION: 6.4M &bull; STATUS: HIGH ALERT</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         INTERACTIVE MASK HUD & TIMOTHY AI SIMULATOR
+         ======================================================================== -->
+    <section id="hud-simulator" class="block-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag">TACTICAL INTERFACE // MASK OPTICS</div>
+          <h2 class="section-title">Darkveil Smart-Mask HUD &amp; TIMOTHY</h2>
+          <p class="section-subtitle">
+            Test the live augmented-reality visor engineered by Bailey Madison and powered by <strong>TIMOTHY</strong>, his witty American-voiced holographic AI partner.
+          </p>
+        </div>
+
+        <div id="hudShell" class="hud-shell">
+          <div class="hud-topbar">
+            <div class="hud-status-pill">
+              <span class="status-dot"></span>
+              <span id="hudModeLabel">DARKVEIL HUD v4.2 // ONLINE</span>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+              <button class="btn-secondary" onclick="toggleNightVision()">👁️ Toggle Night Vision</button>
+              <button class="btn-secondary" onclick="channelShadowEnergy()">⚡ Channel Shadow Power</button>
+              <button class="btn-primary" onclick="cycleTimothyDialogue()">🎙️ TIMOTHY Comms</button>
+            </div>
+          </div>
+
+          <div class="hud-grid">
+            <!-- Left Panel: Suit & Shadow Power Telemetry -->
+            <div class="hud-panel">
+              <div class="hud-panel-title">
+                <span>SUIT &amp; BIO TELEMETRY</span>
+                <span style="color: #4cc9f0;">OPTIMAL</span>
+              </div>
+
+              <div style="font-size: 0.82rem; display: flex; justify-content: space-between;">
+                <span>Nanotech Armor Integrity</span>
+                <strong id="armorVal">98%</strong>
+              </div>
+              <div class="meter-track">
+                <div id="armorBar" class="meter-fill" style="width: 98%;"></div>
+              </div>
+
+              <div style="font-size: 0.82rem; display: flex; justify-content: space-between;">
+                <span>Shadow Manipulation Output</span>
+                <strong id="shadowVal">74%</strong>
+              </div>
+              <div class="meter-track">
+                <div id="shadowBar" class="meter-fill" style="width: 74%;"></div>
+              </div>
+
+              <div style="font-size: 0.82rem; display: flex; justify-content: space-between;">
+                <span>Overwatch Link (Natalie)</span>
+                <strong style="color: #4cc9f0;">ENCRYPTED</strong>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill" style="width: 100%; background: linear-gradient(90deg, #3a86ff, #4cc9f0);"></div>
+              </div>
+
+              <p class="font-mono" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.5rem;">
+                GLOVES: Shadow-Channeling Conduits Active<br />
+                EYES: Low-Light Purple Spectrum Filter
+              </p>
+            </div>
+
+            <!-- Center Panel: Blackhaven Tactical Radar -->
+            <div class="hud-panel">
+              <div class="hud-panel-title">
+                <span>BLACKHAVEN SECTOR RADAR</span>
+                <span id="radarCoords">40.71° N, 74.00° W</span>
+              </div>
+
+              <div class="radar-box">
+                <div class="radar-sweep"></div>
+                <svg width="100%" height="100%" viewBox="0 0 320 200" fill="none">
+                  <circle cx="160" cy="100" r="35" stroke="rgba(199,125,255,0.28)" />
+                  <circle cx="160" cy="100" r="70" stroke="rgba(199,125,255,0.22)" />
+                  <circle cx="160" cy="100" r="105" stroke="rgba(199,125,255,0.16)" />
+                  <line x1="0" y1="100" x2="320" y2="100" stroke="rgba(199,125,255,0.18)" />
+                  <line x1="160" y1="0" x2="160" y2="200" stroke="rgba(199,125,255,0.18)" />
+                  <!-- Darkveil Marker -->
+                  <circle cx="160" cy="100" r="5" fill="#4cc9f0" />
+                  <text x="168" y="96" fill="#4cc9f0" font-family="monospace" font-size="9">DARKVEIL</text>
+                  <!-- The Wraith Threat Ping -->
+                  <circle id="threatDot" cx="225" cy="64" r="6" fill="#ff2a5f" />
+                  <text id="threatLabel" x="234" y="67" fill="#ff85a3" font-family="monospace" font-size="9">WRAITH SIGNAL</text>
+                </svg>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; margin-top: 0.75rem; font-size: 0.78rem; color: var(--text-muted);">
+                <span>Landmark: <strong>The Violet Crossing</strong></span>
+                <button style="color: var(--purple-bright); text-decoration: underline;" onclick="scanNewSector()">Scan New Sector</button>
+              </div>
+            </div>
+
+            <!-- Right Panel: Threat & Vehicle Standby -->
+            <div class="hud-panel">
+              <div class="hud-panel-title">
+                <span>THREAT &amp; FLEET STANDBY</span>
+                <span style="color: #ff85a3;">1 HOSTILE</span>
+              </div>
+
+              <div style="background: rgba(255, 42, 95, 0.1); border: 1px solid rgba(255, 42, 95, 0.3); border-radius: 10px; padding: 0.7rem; margin-bottom: 0.85rem;">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #ff85a3;">TARGET: THE WRAITH</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                  Signature: Stolen Black-Market Prototype Tech. No biological superpower detected.
+                </div>
+              </div>
+
+              <div style="font-size: 0.78rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.45rem;">
+                <div style="display: flex; justify-content: space-between;">
+                  <span>🏍️ Shadowbike</span>
+                  <span style="color: var(--purple-bright);">READY (BAY 1)</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span>🏎️ Shadow GT</span>
+                  <span style="color: var(--purple-bright);">READY (BAY 2)</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span>✈️ Nightwing Jet</span>
+                  <span style="color: #4cc9f0;">AUTOPILOT STANDBY</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TIMOTHY AI Dialogue Bar -->
+          <div class="timothy-terminal">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(76, 201, 240, 0.16); border: 1px solid #4cc9f0; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; color: #4cc9f0;">
+                AI
+              </div>
+              <div>
+                <div style="font-size: 0.75rem; font-family: var(--font-mono); color: #4cc9f0;">TIMOTHY (AMERICAN VOICE INTERFACE)</div>
+                <div id="timothyQuote" class="timothy-quote">
+                  "Suit deployment complete, Mr. Madison. Darkveil systems are online—and if I may suggest, perhaps we avoid destroying another building tonight."
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         CHARACTER DOSSIERS (HERO, TEAM, FAMILY & VILLAIN)
+         ======================================================================== -->
+    <section id="characters" class="block-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag">PERSONNEL &amp; THREAT FILES</div>
+          <h2 class="section-title">Cast &amp; Character Dossiers</h2>
+          <p class="section-subtitle">
+            Filter the core cast of <strong>DARKVEIL</strong> and click any dossier card to inspect full background notes, secrets, and relationships.
+          </p>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Filter Characters">
+          <button class="filter-btn active" onclick="filterCast('all', this)">All Characters (5)</button>
+          <button class="filter-btn" onclick="filterCast('team', this)">Darkveil's Team</button>
+          <button class="filter-btn" onclick="filterCast('family', this)">Madison Family</button>
+          <button class="filter-btn" onclick="filterCast('villain', this)">The Villain</button>
+        </div>
+
+        <div class="cast-grid" id="castGrid">
+          <!-- Bailey Madison / Darkveil -->
+          <article class="glass-card char-card" data-category="team family" onclick="openCharacterModal('bailey')">
+            <div>
+              <div class="char-header">
+                <span class="char-role-tag">PROTAGONIST // HERO</span>
+                <span class="font-mono" style="font-size: 0.75rem; color: var(--text-muted);">AGE: 20</span>
+              </div>
+              <h3 class="char-name">Bailey Madison</h3>
+              <div class="char-alias">Codename: DARKVEIL</div>
+              <p class="char-bio">
+                A Tony Stark-level engineering prodigy and reclusive CEO of M-Tech Industries. After a failed experiment granted him shadow manipulation, he protects Blackhaven in a nanotech suit with glowing purple eyes.
+              </p>
+            </div>
+            <div class="char-meta">
+              <span class="meta-chip">Shadow Powers</span>
+              <span class="meta-chip">Genius Inventor</span>
+              <span class="meta-chip">M-Tech CEO</span>
+            </div>
+          </article>
+
+          <!-- TIMOTHY -->
+          <article class="glass-card char-card" data-category="team" onclick="openCharacterModal('timothy')">
+            <div>
+              <div class="char-header">
+                <span class="char-role-tag ai">HOLOGRAPHIC AI</span>
+                <span class="font-mono" style="font-size: 0.75rem; color: var(--text-muted);">NO PHYSICAL BODY</span>
+              </div>
+              <h3 class="char-name">TIMOTHY</h3>
+              <div class="char-alias" style="color: #4cc9f0;">Personal AI &amp; HQ Operating System</div>
+              <p class="char-bio">
+                Created by Bailey as a blue-purple holographic interface with a natural American male voice. Witty, fiercely loyal, and dryly sarcastic, he runs the underground HQ, vehicles, and Darkveil's mask HUD.
+              </p>
+            </div>
+            <div class="char-meta">
+              <span class="meta-chip">Calls Bailey "Mr. Madison"</span>
+              <span class="meta-chip">Mask Comms</span>
+            </div>
+          </article>
+
+          <!-- Natalie Brooks / OVERWATCH -->
+          <article class="glass-card char-card" data-category="team" onclick="openCharacterModal('natalie')">
+            <div>
+              <div class="char-header">
+                <span class="char-role-tag">MISSION COORDINATOR</span>
+                <span class="font-mono" style="font-size: 0.75rem; color: var(--text-muted);">6 MOS AT M-TECH</span>
+              </div>
+              <h3 class="char-name">Natalie Brooks</h3>
+              <div class="char-alias">Codename: OVERWATCH</div>
+              <p class="char-bio">
+                Bailey's sharp, witty executive assistant who notices his mysterious absences and deduces his secret identity on her own—eventually becoming Darkveil's tactical mission coordinator.
+              </p>
+            </div>
+            <div class="char-meta">
+              <span class="meta-chip">Deduces Secret</span>
+              <span class="meta-chip">Tactical Ops</span>
+              <span class="meta-chip">Sarcastic Wit</span>
+            </div>
+          </article>
+
+          <!-- Luke Madison -->
+          <article class="glass-card char-card" data-category="family" onclick="openCharacterModal('luke')">
+            <div>
+              <div class="char-header">
+                <span class="char-role-tag">CIVILIAN // BROTHER</span>
+                <span class="font-mono" style="font-size: 0.75rem; color: var(--text-muted);">AGE: 16</span>
+              </div>
+              <h3 class="char-name">Luke Madison</h3>
+              <div class="char-alias">Bailey's Younger Brother</div>
+              <p class="char-bio">
+                Still carrying the grief of the tragedy that claimed both of their parents, Luke has grown distant from Bailey and has no idea his older brother is Blackhaven's masked protector.
+              </p>
+            </div>
+            <div class="char-meta">
+              <span class="meta-chip">Unaware of Secret</span>
+              <span class="meta-chip">Emotional Core</span>
+            </div>
+          </article>
+
+          <!-- Damian Vance / The Wraith -->
+          <article class="glass-card char-card" data-category="villain" onclick="openCharacterModal('damian')">
+            <div>
+              <div class="char-header">
+                <span class="char-role-tag villain">MAIN ANTAGONIST</span>
+                <span class="font-mono" style="font-size: 0.75rem; color: var(--text-muted);">AGE: 20</span>
+              </div>
+              <h3 class="char-name">Damian Vance</h3>
+              <div class="char-alias" style="color: #ff85a3;">Codename: THE WRAITH</div>
+              <p class="char-bio">
+                Bailey's former childhood best friend who vanished after the Madison tragedy. Draped in a tattered dark cloak over stolen tactical armor, he wields black-market tech to force Bailey to relive the past.
+              </p>
+            </div>
+            <div class="char-meta">
+              <span class="meta-chip">No Superpowers</span>
+              <span class="meta-chip">Black-Market Tech</span>
+              <span class="meta-chip">Climax Reveal</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         WORLD, HEADQUARTERS & ARSENAL EXPLORER
+         ======================================================================== -->
+    <section id="world-tech" class="block-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag">ARCHITECTURE &amp; ENGINEERING</div>
+          <h2 class="section-title">World, Headquarters &amp; Arsenal</h2>
+          <p class="section-subtitle">
+            Explore Blackhaven's skyline, M-Tech Industries' skyscraper, Bailey's three-level underground facility, and his custom fleet.
+          </p>
+        </div>
+
+        <div class="tabs-nav">
+          <button class="tab-btn active" onclick="switchWorldTab('hq', this)">🏢 3-Floor Underground HQ</button>
+          <button class="tab-btn" onclick="switchWorldTab('mtech', this)">🏙️ M-Tech &amp; Secret Access</button>
+          <button class="tab-btn" onclick="switchWorldTab('vehicles', this)">🏍️ Vehicles &amp; Nanotech Suit</button>
+        </div>
+
+        <!-- Tab 1: Underground HQ -->
+        <div id="tab-hq" class="tab-panel active">
+          <div class="glass-card" style="margin-bottom: 1.25rem;">
+            <h3 class="font-display" style="font-size: 1.1rem; margin-bottom: 0.4rem;">Abandoned Industrial Building Cover</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">
+              Using his inheritance and M-Tech fortune, Bailey legally purchased a forgotten industrial warehouse in Blackhaven. Above ground, it appears empty and derelict; beneath it lies a three-story command center controlled by TIMOTHY.
+            </p>
+          </div>
+
+          <div class="world-grid">
+            <div class="glass-card">
+              <div class="floor-badge">UNDERGROUND LEVEL 01</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">Operations Center</h4>
+              <ul class="act-list">
+                <li>Giant 3D holographic map of all Blackhaven neighborhoods</li>
+                <li>Citywide surveillance &amp; emergency dispatch feeds</li>
+                <li>Overwatch tactical mission control console</li>
+              </ul>
+            </div>
+
+            <div class="glass-card">
+              <div class="floor-badge">UNDERGROUND LEVEL 02</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">Research &amp; Development</h4>
+              <ul class="act-list">
+                <li>Experimental shadow-energy containment lab</li>
+                <li>Robotics &amp; nanotechnology fabrication stations</li>
+                <li>Counter-tech analysis of The Wraith's stolen weapons</li>
+              </ul>
+            </div>
+
+            <div class="glass-card">
+              <div class="floor-badge">UNDERGROUND LEVEL 03</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">Darkveil's Private Level</h4>
+              <ul class="act-list">
+                <li>Nanotech suit chamber &amp; combat training room</li>
+                <li>Private living quarters for late-night patrols</li>
+                <li>Concealed underground garage &amp; launch bay</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: M-Tech Industries & Secret Access -->
+        <div id="tab-mtech" class="tab-panel">
+          <div class="world-grid">
+            <div class="glass-card">
+              <div class="floor-badge">CORPORATE HEADQUARTERS</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">M-Tech Industries Tower</h4>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">
+                A towering black-glass skyscraper accented with glowing purple LED strips and a futuristic black-and-purple <strong>"M"</strong> emblem. Protected by human security teams and TIMOTHY's facial-recognition cameras.
+              </p>
+            </div>
+
+            <div class="glass-card">
+              <div class="floor-badge">VOICE-ACTIVATED ELEVATOR</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">Concealed CEO Office Lift</h4>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">
+                Hidden behind a seamless wall panel in Bailey's top-floor executive office. Responds strictly to Bailey's voiceprint verified by TIMOTHY (<em>"TIMOTHY, take me downstairs."</em>).
+              </p>
+            </div>
+
+            <div class="glass-card">
+              <div class="floor-badge">PRIVATE PASSAGEWAY</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">The Secret Walking Tunnel</h4>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">
+                A biometric-locked subterranean corridor illuminated by purple LEDs linking M-Tech Tower directly to the underground Darkveil HQ. No automated trains—Bailey walks the passage alone in quiet focus.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Vehicles & Suit -->
+        <div id="tab-vehicles" class="tab-panel">
+          <div class="world-grid">
+            <div class="glass-card">
+              <div class="floor-badge">HIGH-SPEED PURSUIT</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">🏍️ Shadowbike</h4>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">
+                Sleek matte-black motorcycle with purple neon trim, gyroscopic stabilization, and direct HUD navigation for weaving through Blackhaven's narrow alleys.
+              </p>
+            </div>
+
+            <div class="glass-card">
+              <div class="floor-badge">ARMORED INTERCEPTOR</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">🏎️ Shadow GT</h4>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">
+                Custom black sports car reinforced with lightweight M-Tech composite plating and an onboard TIMOTHY tactical computer system.
+              </p>
+            </div>
+
+            <div class="glass-card">
+              <div class="floor-badge">AERIAL STEALTH</div>
+              <h4 class="font-display" style="margin-bottom: 0.6rem;">✈️ Nightwing</h4>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">
+                Radar-evading stealth aircraft engineered for rapid vertical deployment above Blackhaven's skyscrapers and The Violet Crossing.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         3-ACT MOVIE STORYBOARD & PLOT BREAKDOWN
+         ======================================================================== -->
+    <section id="story-acts" class="block-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag">SCREENPLAY ARCHITECTURE</div>
+          <h2 class="section-title">Three-Act Narrative Breakdown</h2>
+          <p class="section-subtitle">
+            From secret vigilante patrols to an emotional unmasking high above Blackhaven.
+          </p>
+        </div>
+
+        <div class="acts-grid">
+          <article class="glass-card act-card">
+            <div class="act-number">ACT I // SETUP</div>
+            <h3 class="act-title">Shadows of Blackhaven</h3>
+            <ul class="act-list">
+              <li>Bailey Madison balances his public role as M-Tech's elusive 20-year-old CEO with nightly patrols as Darkveil.</li>
+              <li>At home, Bailey struggles to bridge the painful silence with his 16-year-old brother, Luke, following their parents' deaths.</li>
+              <li>Assistant Natalie Brooks grows suspicious of Bailey's exhausted appearances and vanished hours.</li>
+              <li>A hooded figure—<strong>The Wraith</strong>—strikes Blackhaven using stolen black-market weapons.</li>
+            </ul>
+          </article>
+
+          <article class="glass-card act-card">
+            <div class="act-number">ACT II // CONFRONTATION</div>
+            <h3 class="act-title">Ghosts of the Past</h3>
+            <ul class="act-list">
+              <li>The Wraith escalates a citywide crisis designed to punish Bailey and force him to relive the night of his family's tragedy.</li>
+              <li>Following digital breadcrumbs, Natalie uncovers Bailey's secret and steps into the HQ as mission coordinator <strong>OVERWATCH</strong>.</li>
+              <li>The Wraith's assault threatens <strong>The Violet Crossing</strong>, pulling Luke Madison directly into the danger zone.</li>
+              <li>Darkveil and The Wraith clash repeatedly, neither realizing the other's true identity.</li>
+            </ul>
+          </article>
+
+          <article class="glass-card act-card">
+            <div class="act-number">ACT III // CLIMAX</div>
+            <h3 class="act-title">The Unmasking</h3>
+            <ul class="act-list">
+              <li>During a final showdown amid Blackhaven's storm-swept skyline, Darkveil's shadow powers and nanotech armor collide with The Wraith's stolen arsenal.</li>
+              <li>Both masks are damaged and removed—revealing <strong>Bailey Madison</strong> and his childhood best friend <strong>Damian Vance</strong> face-to-face.</li>
+              <li>With Overwatch and TIMOTHY guiding the rescue, Bailey saves Luke and stops the citywide catastrophe.</li>
+              <li>In the aftermath, Bailey begins rebuilding his bond with Luke—ready for Blackhaven's next threat.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         GITHUB PAGES SINGLE-FILE DEPLOYMENT PANEL
+         ======================================================================== -->
+    <section id="github-ready" class="block-section">
+      <div class="container">
+        <div class="github-box">
+          <div style="max-width: 680px;">
+            <div class="section-tag" style="margin-bottom: 0.6rem;">SINGLE-FILE HTML + CSS + JS</div>
+            <h2 class="font-display" style="font-size: 1.55rem; margin-bottom: 0.5rem;">Ready for GitHub &amp; GitHub Pages</h2>
+            <p style="font-size: 0.92rem; color: var(--text-muted);">
+              All CSS styles and JavaScript interactions are embedded directly inside this single HTML file. Upload it to any GitHub repository as <code style="color: var(--purple-bright);">index.html</code> and enable <strong>Settings &rarr; Pages</strong> to publish your live interactive movie pitch instantly.
+            </p>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+            <button class="btn-primary" onclick="downloadHtmlFile()">⬇️ Download index.html</button>
+            <button class="btn-secondary" onclick="openModal('githubModal')">📋 GitHub Setup Steps</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid var(--border-subtle); padding: 2rem 0; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+    <div class="container">
+      <strong>DARKVEIL</strong> &bull; Created for Blackhaven Universe Production &bull; M-Tech Industries &amp; TIMOTHY Systems
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       INTERACTIVE MODAL FOR DOSSIERS & GUIDES
+       ======================================================================== -->
+  <div id="appModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <span id="modalTag" class="section-tag" style="margin: 0;">DOSSIER FILE</span>
+        <button onclick="closeModal()" style="font-size: 1.35rem; color: var(--text-muted); padding: 0.25rem 0.5rem;" aria-label="Close modal">&times;</button>
+      </div>
+      <h3 id="modalTitle" class="font-display" style="font-size: 1.45rem; margin-bottom: 0.75rem;">Title</h3>
+      <div id="modalBody" style="font-size: 0.94rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.85rem;"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast-notification"></div>
+
+  <!-- ========================================================================
+       EMBEDDED JAVASCRIPT (ALL INTERACTIVITY & PARTICLES)
+       ======================================================================== -->
+  <script>
+    /* ------------------------------------------------------------------------
+       1. AMBIENT PURPLE SHADOW PARTICLES BACKGROUND
+       ------------------------------------------------------------------------ */
+    (function initParticles() {
+      const canvas = document.getElementById('shadowParticles');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const particles = Array.from({ length: 45 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.2 + 0.6,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -Math.random() * 0.45 - 0.15,
+        alpha: Math.random() * 0.55 + 0.15
+      }));
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -10) {
+            p.y = height + 10;
+            p.x = Math.random() * width;
+          }
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(199, 125, 255, ${p.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+
+    /* ------------------------------------------------------------------------
+       2. TOAST HELPER (REPLACES alert())
+       ------------------------------------------------------------------------ */
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3400);
+    }
+
+    /* ------------------------------------------------------------------------
+       3. NANOTECH SUIT DEPLOYMENT & HUD SIMULATOR CONTROLS
+       ------------------------------------------------------------------------ */
+    function triggerSuitSequence() {
+      const hud = document.getElementById('hud-simulator');
+      hud.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('armorVal').textContent = '100%';
+      document.getElementById('armorBar').style.width = '100%';
+      document.getElementById('timothyQuote').textContent =
+        '"Nanotechnology deployment complete, Mr. Madison. Crescent emblem illuminated. Darkveil systems are online."';
+      showToast('⚡ Nanotech Suit Deployed — Crescent Shadow Emblem Online');
+    }
+
+    let nightVisionActive = false;
+    function toggleNightVision() {
+      nightVisionActive = !nightVisionActive;
+      const shell = document.getElementById('hudShell');
+      const label = document.getElementById('hudModeLabel');
+      if (nightVisionActive) {
+        shell.classList.add('night-vision');
+        label.textContent = 'DARKVEIL HUD v4.2 // VIOLET NIGHT-VISION ENGAGED';
+        showToast('👁️ Violet Low-Light Night Vision Activated');
+      } else {
+        shell.classList.remove('night-vision');
+        label.textContent = 'DARKVEIL HUD v4.2 // ONLINE';
+        showToast('👁️ Standard Tactical Optics Restored');
+      }
+    }
+
+    let shadowPower = 74;
+    function channelShadowEnergy() {
+      shadowPower = shadowPower >= 100 ? 65 : Math.min(100, shadowPower + 13);
+      document.getElementById('shadowVal').textContent = shadowPower + '%';
+      document.getElementById('shadowBar').style.width = shadowPower + '%';
+      showToast(`🟣 Shadow-Channeling Gloves Charged to ${shadowPower}%`);
+    }
+
+    const timothyLines = [
+      '"Mr. Madison, I\'m detecting an unusual energy signature near The Violet Crossing. Two blocks east."',
+      '"Suit deployment complete, Mr. Madison. Darkveil systems are online—and please try to bring the armor back in one piece."',
+      '"Ms. Brooks has called your office four times, Mr. Madison. Her sarcasm levels suggest she is growing suspicious."',
+      '"Scanning target\'s armor... Fascinating. Stolen black-market prototypes, yet zero biological superpowers."',
+      '"Welcome back, Mr. Madison. Your private access tunnel from M-Tech Tower is secure."'
+    ];
+    let lineIndex = 0;
+    function cycleTimothyDialogue() {
+      lineIndex = (lineIndex + 1) % timothyLines.length;
+      document.getElementById('timothyQuote').textContent = timothyLines[lineIndex];
+      showToast('🎙️ TIMOTHY Audio Feed Updated');
+    }
+
+    function scanNewSector() {
+      const dot = document.getElementById('threatDot');
+      const label = document.getElementById('threatLabel');
+      const coords = document.getElementById('radarCoords');
+      const cx = Math.floor(Math.random() * 190) + 60;
+      const cy = Math.floor(Math.random() * 120) + 40;
+      dot.setAttribute('cx', cx);
+      dot.setAttribute('cy', cy);
+      label.setAttribute('x', cx + 9);
+      label.setAttribute('y', cy + 3);
+      coords.textContent = `${(40.7 + Math.random() * 0.09).toFixed(2)}° N, ${(74.0 + Math.random() * 0.09).toFixed(2)}° W`;
+      showToast('📡 Radar Sweeping New Blackhaven Sector...');
+    }
+
+    /* ------------------------------------------------------------------------
+       4. CHARACTER FILTERING & DETAILED DOSSIER MODALS
+       ------------------------------------------------------------------------ */
+    function filterCast(category, btn) {
+      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      document.querySelectorAll('.char-card').forEach((card) => {
+        const cats = card.getAttribute('data-category');
+        if (category === 'all' || cats.includes(category)) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    const characterDetails = {
+      bailey: {
+        tag: 'HERO DOSSIER // DARKVEIL',
+        title: 'Bailey Madison — Darkveil (Age 20)',
+        paragraphs: [
+          '<strong>Civilian Life:</strong> Founder and CEO of M-Tech Industries, one of the world\'s leading technology companies. Intelligent, serious, and intensely private, Bailey rarely gives interviews despite his billionaire status.',
+          '<strong>Powers &amp; Suit:</strong> Possesses Tony Stark-level engineering genius alongside shadow manipulation gained from a failed experiment. His nanotech-and-armor suit deploys around him on command, illuminating a purple Crescent Shadow emblem and glowing purple mask eyes.',
+          '<strong>Personal Conflict:</strong> Trusts technology more than people, struggling to reconnect with his 16-year-old brother Luke after the tragedy that claimed both of their parents.'
+        ]
+      },
+      timothy: {
+        tag: 'AI SYSTEM // TIMOTHY',
+        title: 'TIMOTHY — Holographic AI Assistant',
+        paragraphs: [
+          '<strong>Interface:</strong> Exists purely as a blue-purple holographic projection with a natural, confident American male voice—no robotic body.',
+          '<strong>Personality:</strong> Witty, loyal, observant, and dryly sarcastic. Always addresses Bailey formally as "Mr. Madison" while keeping him grounded during dangerous nights in Blackhaven.',
+          '<strong>Capabilities:</strong> Controls all three levels of Darkveil\'s underground HQ, monitors M-Tech security cameras, operates the Shadowbike, Shadow GT, and Nightwing, and powers Darkveil\'s mask HUD.'
+        ]
+      },
+      natalie: {
+        tag: 'TEAM ALLY // OVERWATCH',
+        title: 'Natalie Brooks — OVERWATCH',
+        paragraphs: [
+          '<strong>Background:</strong> Hired six months ago as Bailey\'s executive assistant at M-Tech Industries. Intelligent, organized, and fearless with sarcastic remarks.',
+          '<strong>The Discovery:</strong> After noticing Bailey\'s unexplained disappearances and exhausted mornings, Natalie connects the clues and uncovers his secret identity on her own.',
+          '<strong>Mission Role:</strong> Initially shocked and angry at the deception, she steps into the underground HQ as <strong>OVERWATCH</strong>—coordinating missions, tracking threats across Blackhaven, and keeping Bailey alive.'
+        ]
+      },
+      luke: {
+        tag: 'FAMILY FILE // LUKE MADISON',
+        title: 'Luke Madison (Age 16)',
+        paragraphs: [
+          '<strong>Relationship:</strong> Bailey\'s younger brother. Since the tragedy that took both of their parents, the brothers have grown distant and rarely speak.',
+          '<strong>Blind Spot:</strong> Luke sees Bailey as a distant older brother buried in corporate work at M-Tech—having no idea Bailey risks his life every night as Darkveil.',
+          '<strong>Story Stakes:</strong> When The Wraith orchestrates a citywide crisis in Blackhaven, Luke is pulled directly into the crossfire, forcing Bailey to protect him without exposing his mask.'
+        ]
+      },
+      damian: {
+        tag: 'THREAT DOSSIER // THE WRAITH',
+        title: 'Damian Vance — The Wraith (Age 20)',
+        paragraphs: [
+          '<strong>Shared History:</strong> Bailey\'s childhood best friend who vanished after the Madison family tragedy. Resentful that Bailey inherited a fortune and built M-Tech while Damian was left behind, he returned as The Wraith.',
+          '<strong>Weapons &amp; Look:</strong> Has zero superpowers. Wears a tattered dark-gray and black hooded cloak over stolen tactical armor and wields deadly black-market tech and experimental prototypes.',
+          '<strong>The Climax Twist:</strong> Damian believes Darkveil is merely a meddling vigilante protecting M-Tech—until both masks come off in their final battle.'
+        ]
+      }
+    };
+
+    const extraModals = {
+      mtechModal: {
+        tag: 'CORPORATE PROFILE',
+        title: 'M-Tech Industries — Blackhaven HQ',
+        paragraphs: [
+          '<strong>Overview:</strong> Founded by 20-year-old prodigy Bailey Madison using his family inheritance and groundbreaking inventions in AI, robotics, nanotechnology, and experimental energy.',
+          '<strong>The Skyscraper:</strong> A sleek black-glass tower accented with glowing purple LEDs and a futuristic black-and-purple "M" emblem.',
+          '<strong>Dual Secret Access:</strong> Bailey\'s executive office conceals both a voice-activated secret elevator controlled by TIMOTHY and a biometric-locked underground walking tunnel leading straight to his three-floor Darkveil headquarters.'
+        ]
+      },
+      githubModal: {
+        tag: 'DEPLOYMENT GUIDE',
+        title: 'How to Host This File on GitHub Pages',
+        paragraphs: [
+          '<strong>Step 1:</strong> Click <em>Download index.html</em> (or copy the single file into your project folder).',
+          '<strong>Step 2:</strong> Create a new repository on GitHub (for example, <code>darkveil-movie</code>) and upload <code>index.html</code> to the main branch.',
+          '<strong>Step 3:</strong> Open your repository\'s <strong>Settings &rarr; Pages</strong>, select <code>Deploy from a branch</code> &rarr; <code>main</code> &rarr; <code>/ (root)</code>, and click Save. Your live site will go online in seconds!'
+        ]
+      }
+    };
+
+    function openCharacterModal(key) {
+      const data = characterDetails[key];
+      if (!data) return;
+      document.getElementById('modalTag').textContent = data.tag;
+      document.getElementById('modalTitle').textContent = data.title;
+      document.getElementById('modalBody').innerHTML = data.paragraphs.map((p) => `<p>${p}</p>`).join('');
+      document.getElementById('appModal').classList.add('open');
+    }
+
+    function openModal(key) {
+      const data = extraModals[key];
+      if (!data) return;
+      document.getElementById('modalTag').textContent = data.tag;
+      document.getElementById('modalTitle').textContent = data.title;
+      document.getElementById('modalBody').innerHTML = data.paragraphs.map((p) => `<p>${p}</p>`).join('');
+      document.getElementById('appModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('appModal').classList.remove('open');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'appModal') closeModal();
+    }
+
+    /* ------------------------------------------------------------------------
+       5. WORLD & HQ TABS SWITCHER
+       ------------------------------------------------------------------------ */
+    function switchWorldTab(tabKey, btn) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabKey);
+      if (target) target.classList.add('active');
+    }
+
+    /* ------------------------------------------------------------------------
+       6. DOWNLOAD SELF-CONTAINED INDEX.HTML FOR GITHUB
+       ------------------------------------------------------------------------ */
+    function downloadHtmlFile() {
+      try {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'index.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('✅ Downloaded single-file index.html ready for GitHub!');
+      } catch (err) {
+        showToast('⚠️ Unable to trigger download in this preview frame.');
+      }
+    }
+  </script>
+</body>
+</html>
