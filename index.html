@@ -2,263 +2,304 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <meta name="build" content="2026-12-10.1">
+<meta name="build" content="2026-12-10.2">
 
-  <title>DARKVEIL - The Movie</title>
+<title>DARKVEIL: The Shadows of Blackhaven</title>
 
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-    body {
-      background: #050509;
-      color: white;
-      font-family: Arial, sans-serif;
-      overflow: hidden;
-    }
+body {
+  background: #030208;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
 
-    #screen {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      min-height: 500px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse at center, #25103c 0%, #10091d 40%, #050509 85%);
-    }
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  min-height: 400px;
+  background: #05030b;
+  overflow: hidden;
+}
 
-    .city {
-      position: absolute;
-      bottom: 0;
-      width: 100%;
-      height: 42%;
-      display: flex;
-      align-items: end;
-      justify-content: center;
-      gap: 5px;
-      opacity: 0.65;
-    }
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 
-    .building {
-      flex: 1;
-      max-width: 100px;
-      background: linear-gradient(#171323, #08080e);
-      border-top: 2px solid #54227b;
-      box-shadow: 0 0 15px #7b25b8;
-    }
+#titleScreen,
+#endingScreen {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 25px;
+  background:
+    radial-gradient(ellipse at center, #28113e, #090611 65%, #030208);
+}
 
-    .building:nth-child(1) { height: 55%; }
-    .building:nth-child(2) { height: 80%; }
-    .building:nth-child(3) { height: 65%; }
-    .building:nth-child(4) { height: 95%; }
-    .building:nth-child(5) { height: 70%; }
-    .building:nth-child(6) { height: 85%; }
-    .building:nth-child(7) { height: 60%; }
-    .building:nth-child(8) { height: 90%; }
-    .building:nth-child(9) { height: 55%; }
+#titleScreen h1,
+#endingScreen h1 {
+  font-size: clamp(45px, 10vw, 100px);
+  letter-spacing: 10px;
+  color: white;
+  text-shadow: 0 0 15px #9d42ff, 0 0 50px #7219bb;
+}
 
-    .content {
-      position: relative;
-      z-index: 2;
-      text-align: center;
-      padding: 25px;
-      width: 100%;
-      max-width: 750px;
-      animation: appear 1.5s ease;
-    }
+#titleScreen h2 {
+  color: #c48aff;
+  letter-spacing: 5px;
+  font-size: 15px;
+  margin-top: 15px;
+}
 
-    .subtitle {
-      color: #b77aff;
-      letter-spacing: 8px;
-      font-size: 13px;
-      margin-bottom: 20px;
-    }
+.subtitle {
+  color: #b78cdb;
+  letter-spacing: 5px;
+  font-size: 12px;
+  margin-bottom: 22px;
+}
 
-    h1 {
-      font-size: clamp(55px, 12vw, 110px);
-      letter-spacing: 10px;
-      color: white;
-      text-shadow:
-        0 0 10px #a94aff,
-        0 0 30px #7c22c8,
-        0 0 65px #58119a;
-    }
+button {
+  background: #241037;
+  border: 1px solid #a44bff;
+  color: white;
+  padding: 15px 25px;
+  margin: 8px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: 0.2s;
+  max-width: 100%;
+}
 
-    .emblem {
-      font-size: 40px;
-      color: #a94aff;
-      margin: 15px;
-      text-shadow: 0 0 20px #9b36ff;
-    }
+button:hover {
+  background: #7130a7;
+  box-shadow: 0 0 20px #a44bff;
+}
 
-    .description {
-      color: #c5b6d6;
-      font-size: 15px;
-      letter-spacing: 3px;
-      margin: 15px 0 35px;
-    }
+#startButton {
+  margin-top: 35px;
+  padding: 17px 45px;
+}
 
-    .menu {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 15px;
-    }
+#choiceScreen {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(3, 2, 9, 0.90);
+}
 
-    button {
-      background: rgba(40, 15, 65, 0.8);
-      border: 1px solid #a64dff;
-      color: white;
-      padding: 15px 28px;
-      font-size: 13px;
-      letter-spacing: 2px;
-      cursor: pointer;
-      transition: 0.25s;
-    }
+.choicePanel {
+  width: 100%;
+  max-width: 650px;
+  padding: 30px;
+  background: linear-gradient(145deg, #1a0d29, #080610);
+  border: 1px solid #9d43ef;
+  box-shadow: 0 0 45px #5d1a89;
+  text-align: center;
+}
 
-    button:hover {
-      background: #8429ca;
-      box-shadow: 0 0 20px #9e39ee;
-      transform: translateY(-2px);
-    }
+.choicePanel h2 {
+  color: #d5a5ff;
+  letter-spacing: 4px;
+  margin-bottom: 15px;
+}
 
-    #infoPanel {
-      display: none;
-      position: absolute;
-      z-index: 5;
-      inset: 0;
-      background: rgba(3, 2, 8, 0.96);
-      justify-content: center;
-      align-items: center;
-      padding: 25px;
-    }
+.choicePanel p {
+  color: #d4c7e1;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
 
-    .panelContent {
-      max-width: 600px;
-      text-align: center;
-      border: 1px solid #8538c9;
-      padding: 35px;
-      background: #10091b;
-      box-shadow: 0 0 35px #53117e;
-    }
+.choiceButtons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 
-    .panelContent h2 {
-      color: #c48aff;
-      margin-bottom: 20px;
-      letter-spacing: 4px;
-    }
+.choiceButtons button {
+  flex: 1 1 220px;
+}
 
-    .panelContent p {
-      color: #d0c4dc;
-      line-height: 1.8;
-      margin-bottom: 25px;
-    }
+#dialogue {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 35px;
+  transform: translateX(-50%);
+  width: min(850px, 92%);
+  min-height: 110px;
+  padding: 18px 22px;
+  background: rgba(5, 3, 12, 0.88);
+  border-left: 3px solid #a64dff;
+  box-shadow: 0 0 25px rgba(120, 35, 180, 0.3);
+}
 
-    #status {
-      position: absolute;
-      z-index: 3;
-      bottom: 15px;
-      left: 0;
-      width: 100%;
-      text-align: center;
-      color: #9d7bbb;
-      font-size: 11px;
-      letter-spacing: 2px;
-    }
+#speaker {
+  color: #c58aff;
+  font-size: 12px;
+  letter-spacing: 3px;
+  margin-bottom: 9px;
+  font-weight: bold;
+}
 
-    @keyframes appear {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+#dialogueText {
+  color: white;
+  font-size: 15px;
+  line-height: 1.6;
+}
 
-    @media (max-width: 600px) {
-      .description {
-        font-size: 12px;
-        letter-spacing: 1px;
-      }
+#sceneName {
+  position: absolute;
+  z-index: 4;
+  top: 20px;
+  left: 25px;
+  color: #d1a6f4;
+  font-size: 11px;
+  letter-spacing: 3px;
+}
 
-      button {
-        width: 100%;
-      }
+#movieTimer {
+  position: absolute;
+  z-index: 4;
+  top: 20px;
+  right: 25px;
+  color: #b99bd2;
+  font-size: 11px;
+}
 
-      .subtitle {
-        letter-spacing: 4px;
-      }
-    }
+#endingScreen {
+  display: none;
+}
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation: none !important;
-        transition: none !important;
-      }
-    }
-  </style>
+#endingDescription {
+  max-width: 650px;
+  color: #d2c3df;
+  line-height: 1.8;
+  margin: 20px;
+}
+
+#credits {
+  color: #c9a8e8;
+  line-height: 2;
+  letter-spacing: 2px;
+  margin: 15px;
+  font-size: 13px;
+}
+
+#soundButton {
+  position: absolute;
+  z-index: 12;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 13px;
+  font-size: 10px;
+  margin: 0;
+  background: rgba(20, 10, 30, 0.8);
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media(max-width: 600px) {
+  #dialogue {
+    bottom: 15px;
+    min-height: 100px;
+  }
+
+  #dialogueText {
+    font-size: 13px;
+  }
+
+  .choicePanel {
+    padding: 20px;
+  }
+}
+</style>
 </head>
 
 <body>
 
-  <main id="screen">
+<div id="game">
 
-    <div class="city" aria-hidden="true">
-      <div class="building"></div>
-      <div class="building"></div>
-      <div class="building"></div>
-      <div class="building"></div>
-      <div class="building"></div>
-      <div class="building"></div>
-      <div class="building"></div>
-      <div class="building"></div>
-      <div class="building"></div>
+  <canvas id="movieCanvas" width="1280" height="720"></canvas>
+
+  <button id="soundButton">SOUND: ON</button>
+
+  <div id="sceneName"></div>
+  <div id="movieTimer"></div>
+
+  <div id="dialogue" class="hidden">
+    <div id="speaker"></div>
+    <div id="dialogueText"></div>
+  </div>
+
+  <section id="titleScreen">
+    <div class="subtitle">AN INTERACTIVE SUPERHERO FILM</div>
+    <h1>DARKVEIL</h1>
+    <h2>THE SHADOWS OF BLACKHAVEN</h2>
+    <p style="color:#bda7d0; margin-top:22px;">
+      One city. One forgotten past. One unlikely hero.
+    </p>
+    <button id="startButton">BEGIN MOVIE</button>
+    <p style="color:#806c91; font-size:11px; margin-top:18px;">
+      A STORY OF DARKNESS, MEMORY AND REDEMPTION
+    </p>
+  </section>
+
+  <section id="choiceScreen">
+    <div class="choicePanel">
+      <h2 id="choiceTitle">MAKE YOUR DECISION</h2>
+      <p id="choiceDescription"></p>
+      <div class="choiceButtons" id="choiceButtons"></div>
     </div>
+  </section>
 
-    <section class="content">
+  <section id="endingScreen">
+    <div class="subtitle">THE END OF THIS CHAPTER</div>
+    <h1 id="endingTitle">DARKVEIL</h1>
+    <p id="endingDescription"></p>
+    <div id="credits">
+      A DARKVEIL ORIGINAL STORY<br>
+      CREATED FOR AN INTERACTIVE FILM PROJECT<br><br>
+      BAILEY MADISON - DARKVEIL<br>
+      ADRIAN BLACKWOOD - THE WRAITH<br>
+      NATALIE BROOKS - OVERWATCH<br>
+      TIMOTHY - ARTIFICIAL INTELLIGENCE<br><br>
+      MUSIC AND SOUND DESIGN<br>
+      ORIGINAL BROWSER-GENERATED AUDIO<br><br>
+      THANK YOU FOR WATCHING
+    </div>
+    <button id="restartButton">RESTART MOVIE</button>
+  </section>
 
-      <div class="subtitle">A NEW HERO RISES</div>
+</div>
 
-      <h1>DARKVEIL</h1>
-
-      <div class="emblem">☾</div>
-
-      <div class="description">
-        THE SHADOWS HAVE A GUARDIAN
-      </div>
-
-      <div class="menu">
-        <button id="startButton">MOVIE STATUS</button>
-        <button id="characterButton">CHARACTERS</button>
-        <button id="worldButton">EXPLORE BLACKHAVEN</button>
-      </div>
-
-    </section>
-
-    <div id="status">PROJECT BUILD 2026-12-10.1</div>
-
-    <section id="infoPanel">
-      <div class="panelContent">
-        <h2 id="panelTitle">DARKVEIL</h2>
-        <p id="panelText"></p>
-        <button id="closeButton">BACK TO MAIN MENU</button>
-      </div>
-    </section>
-
-  </main>
-
-  <script src="app.js?v=2026-12-10.1"></script>
+<script src="app.js?v=2026-12-10.2"></script>
 
 </body>
 </html>
