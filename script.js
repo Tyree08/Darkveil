@@ -1,1171 +1,1388 @@
 
 "use strict";
 
-// ========================================
-// DARKVEIL - THE SHADOWS OF BLACKHAVEN
-// BUILD: 2026-12-10.2
-// ========================================
+/* ==========================================
+   DARKVEIL: THE SHADOWS OF BLACKHAVEN
+   Main movie script
+   Build: 2026-12-14.2
+========================================== */
 
-const BUILD = "2026-12-10.2";
+(() => {
+  const BUILD = "2026-12-14.2";
 
-const canvas = document.getElementById("movieCanvas");
-const ctx = canvas.getContext("2d");
+  const titleScreen = document.getElementById("titleScreen");
+  const movieScreen = document.getElementById("movieScreen");
+  const choicePanel = document.getElementById("choicePanel");
+  const credits = document.getElementById("credits");
 
-const titleScreen = document.getElementById("titleScreen");
-const choiceScreen = document.getElementById("choiceScreen");
-const endingScreen = document.getElementById("endingScreen");
-const dialogueBox = document.getElementById("dialogue");
+  const beginButton = document.getElementById("beginButton");
+  const aboutButton = document.getElementById("aboutButton");
+  const exitButton = document.getElementById("exitButton");
+  const continueButton = document.getElementById("continueButton");
+  const restartButton = document.getElementById("restartButton");
 
-const speakerElement = document.getElementById("speaker");
-const dialogueText = document.getElementById("dialogueText");
-const sceneName = document.getElementById("sceneName");
-const movieTimer = document.getElementById("movieTimer");
+  const speakerElement = document.getElementById("speaker");
+  const dialogueElement = document.getElementById("dialogue");
 
-const choiceTitle = document.getElementById("choiceTitle");
-const choiceDescription = document.getElementById("choiceDescription");
-const choiceButtons = document.getElementById("choiceButtons");
+  const choiceTitle = document.getElementById("choiceTitle");
+  const choiceDescription = document.getElementById("choiceDescription");
+  const choiceButtons = document.getElementById("choiceButtons");
 
-const startButton = document.getElementById("startButton");
-const restartButton = document.getElementById("restartButton");
-const soundButton = document.getElementById("soundButton");
+  const canvas = document.getElementById("movieCanvas");
+  const ctx = canvas.getContext("2d");
 
-// ========================================
-// MOVIE SETTINGS
-// ========================================
-
-const WIDTH = 1280;
-const HEIGHT = 720;
-
-const scenes = [
-  { name: "WELCOME TO BLACKHAVEN", duration: 35 },
-  { name: "THE EXPERIMENT", duration: 42 },
-  { name: "THE RISE OF DARKVEIL", duration: 40 },
-  { name: "THE WRAITH", duration: 48 },
-  { name: "THE FINAL DECISION", duration: 38 },
-  { name: "ENDING CREDITS", duration: 17 }
-];
-
-let totalDuration = scenes.reduce(
-  (sum, scene) => sum + scene.duration, 0
-);
-
-let movieTime = 0;
-let lastFrame = 0;
-let animationId = null;
-
-let playing = false;
-let waitingForChoice = false;
-let choiceOneComplete = false;
-let choiceTwoComplete = false;
-
-let savedCivilians = false;
-let investigatedSignal = false;
-let restoredMemories = false;
-let containedWraith = false;
-
-let finalEnding = "";
-let lastDialogueKey = "";
-
-let soundEnabled = true;
-
-// ========================================
-// VERSION CHECKING
-// ========================================
-
-function compareBuilds(a, b) {
-  const first = a.split(".");
-  const second = b.split(".");
-
-  if (first[0] !== second[0]) {
-    return first[0] > second[0] ? 1 : -1;
-  }
-
-  return Math.sign(
-    Number(first[1]) - Number(second[1])
-  );
-}
-
-async function checkForUpdates() {
-  try {
-    const url = new URL("index.html", location.href);
-    url.searchParams.set("check", Date.now());
-
-    const response = await fetch(url, {
-      cache: "no-store"
-    });
-
-    if (!response.ok) return false;
-
-    const html = await response.text();
-
-    const match = html.match(
-      /<meta\s+name=["']build["']\s+content=["']([^"']+)["']/i
-    );
-
-    if (!match) return false;
-
-    const publishedBuild = match[1];
-
-    if (compareBuilds(publishedBuild, BUILD) > 0) {
-      const key = "darkveil-reloaded-" + publishedBuild;
-
-      if (!sessionStorage.getItem(key)) {
-        sessionStorage.setItem(key, "true");
-        location.reload();
-        return true;
-      }
-    }
-
-    return false;
-
-  } catch (error) {
-    console.log("Update check unavailable:", error);
-    return false;
-  }
-}
-
-// ========================================
-// ORIGINAL AUDIO SYSTEM
-// ========================================
-
-let audioContext = null;
-let masterGain = null;
-let musicTimer = null;
-
-function initializeAudio() {
-  if (audioContext) {
-    audioContext.resume();
+  if (!ctx) {
+    alert("Your browser could not start the movie animation.");
     return;
   }
 
-  const AudioContextClass =
-    window.AudioContext || window.webkitAudioContext;
+  let currentLine = 0;
+  let currentScene = "city";
+  let previousScene = "city";
 
-  if (!AudioContextClass) return;
+  let animationFrame = 0;
+  let transition = 0;
+  let cameraZoom = 1;
+  let cameraTarget = 1;
+  let cameraPan = 0;
 
-  audioContext = new AudioContextClass();
+  let animationRunning = false;
+  let movieStarted = false;
+  let audioContext = null;
+  let musicNodes = [];
+  let musicGain = null;
 
-  masterGain = audioContext.createGain();
-  masterGain.gain.value = soundEnabled ? 0.18 : 0;
+  let decisionOne = null;
+  let decisionTwo = null;
+  let endingName = "";
 
-  masterGain.connect(audioContext.destination);
+  let width = 0;
+  let height = 0;
+  let particles = [];
 
-  startMusic();
-}
+  const random = (min, max) =>
+    Math.random() * (max - min) + min;
 
-function playTone(frequency, duration, type = "sine", volume = 0.1) {
-  if (!audioContext || !soundEnabled) return;
+  /* ==========================================
+     CANVAS SIZE
+  ========================================== */
 
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
-  oscillator.type = type;
-  oscillator.frequency.value = frequency;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
 
-  gain.gain.setValueAtTime(
-    0.0001, audioContext.currentTime
-  );
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
 
-  gain.gain.exponentialRampToValueAtTime(
-    volume, audioContext.currentTime + 0.08
-  );
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  gain.gain.exponentialRampToValueAtTime(
-    0.0001, audioContext.currentTime + duration
-  );
-
-  oscillator.connect(gain);
-  gain.connect(masterGain);
-
-  oscillator.start();
-  oscillator.stop(audioContext.currentTime + duration + 0.1);
-}
-
-function playEffect(name) {
-  if (!audioContext || !soundEnabled) return;
-
-  if (name === "energy") {
-    playTone(85, 1.2, "sawtooth", 0.15);
-    playTone(220, 0.7, "sine", 0.08);
+    createParticles();
   }
 
-  if (name === "shadow") {
-    playTone(55, 1.5, "triangle", 0.14);
-    playTone(110, 0.9, "sawtooth", 0.05);
+  function createParticles() {
+    particles = [];
+
+    for (let i = 0; i < 65; i++) {
+      particles.push({
+        x: random(0, Math.max(width, 1)),
+        y: random(0, Math.max(height, 1)),
+        speed: random(0.5, 2.5),
+        size: random(1, 3),
+        alpha: random(0.1, 0.65)
+      });
+    }
   }
 
-  if (name === "transition") {
-    playTone(180, 0.7, "sine", 0.07);
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  /* ==========================================
+     AUDIO
+  ========================================== */
+
+  function startAudio() {
+    if (audioContext) {
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+      return;
+    }
+
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    audioContext = new AudioContextClass();
+
+    musicGain = audioContext.createGain();
+    musicGain.gain.value = 0.025;
+    musicGain.connect(audioContext.destination);
+
+    const notes = [55, 82.41];
+
+    notes.forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = index === 0 ? "sine" : "triangle";
+      oscillator.frequency.value = frequency;
+      gain.gain.value = index === 0 ? 0.55 : 0.2;
+
+      oscillator.connect(gain);
+      gain.connect(musicGain);
+
+      oscillator.start();
+
+      musicNodes.push(oscillator);
+    });
   }
 
-  if (name === "reveal") {
-    playTone(440, 0.8, "triangle", 0.08);
-    playTone(660, 1.0, "sine", 0.05);
-  }
-}
+  function playSound(frequency, duration, volume = 0.12) {
+    if (!audioContext) return;
 
-// Original ambient synthesized score.
-// No copyrighted music is used.
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
 
-function startMusic() {
-  if (!audioContext || musicTimer) return;
-
-  const notes = [55, 65.4, 73.4, 65.4];
-  let index = 0;
-
-  musicTimer = setInterval(() => {
-    if (!playing || !soundEnabled) return;
-
-    const note = notes[index % notes.length];
-
-    playTone(note, 2.2, "sine", 0.045);
-    playTone(note * 2, 1.5, "triangle", 0.018);
-
-    index++;
-  }, 2400);
-}
-
-function stopMusic() {
-  if (musicTimer) {
-    clearInterval(musicTimer);
-    musicTimer = null;
-  }
-}
-
-// ========================================
-// DRAWING HELPERS
-// ========================================
-
-function rect(x, y, w, h, color) {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
-}
-
-function circle(x, y, radius, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function line(x1, y1, x2, y2, color, width = 2) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-}
-
-function text(value, x, y, size, color, align = "center") {
-  ctx.fillStyle = color;
-  ctx.font = `bold ${size}px Arial`;
-  ctx.textAlign = align;
-  ctx.fillText(value, x, y);
-}
-
-function glow(color, amount) {
-  ctx.shadowColor = color;
-  ctx.shadowBlur = amount;
-}
-
-function clearGlow() {
-  ctx.shadowBlur = 0;
-}
-
-// ========================================
-// BACKGROUND: BLACKHAVEN
-// ========================================
-
-function drawSky(time) {
-  const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-
-  gradient.addColorStop(0, "#080512");
-  gradient.addColorStop(0.55, "#21102e");
-  gradient.addColorStop(1, "#08050f");
-
-  rect(0, 0, WIDTH, HEIGHT, gradient);
-
-  // Moon
-  glow("#a77ad6", 25);
-  circle(1030, 125, 48, "#c5a4e4");
-  clearGlow();
-
-  // Distant stars
-  for (let i = 0; i < 55; i++) {
-    const x = (i * 239) % WIDTH;
-    const y = (i * 83) % 350;
-
-    const brightness = 0.3 + Math.sin(time * 2 + i) * 0.25;
-
-    ctx.globalAlpha = Math.max(0.1, brightness);
-    circle(x, y, 1.5, "#d9c4f5");
-  }
-
-  ctx.globalAlpha = 1;
-}
-
-function drawBuildings(time) {
-  for (let i = 0; i < 16; i++) {
-    const x = i * 90;
-    const height = 180 + ((i * 71) % 260);
-    const width = 72;
-
-    rect(
-      x,
-      HEIGHT - height,
-      width,
-      height,
-      i % 2 ? "#100c1a" : "#171020"
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(
+      frequency,
+      audioContext.currentTime
     );
 
-    rect(
-      x,
-      HEIGHT - height,
-      width,
-      4,
-      "#54246f"
+    gain.gain.setValueAtTime(
+      volume,
+      audioContext.currentTime
     );
 
-    for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 3; col++) {
-        const lit = Math.sin(
-          time + i * 3 + row * 2 + col
-        ) > 0.1;
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      audioContext.currentTime + duration
+    );
 
-        if (lit) {
-          rect(
-            x + 12 + col * 19,
-            HEIGHT - height + 20 + row * 26,
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+  }
+
+  function stopAudio() {
+    musicNodes.forEach(node => {
+      try {
+        node.stop();
+      } catch (error) {}
+    });
+
+    musicNodes = [];
+
+    if (audioContext) {
+      audioContext.close();
+      audioContext = null;
+    }
+  }
+
+  /* ==========================================
+     UPDATE CHECK
+  ========================================== */
+
+  async function checkForUpdates() {
+    try {
+      const response = await fetch(
+        "./index.html?updateCheck=" + Date.now(),
+        { cache: "no-store" }
+      );
+
+      if (!response.ok) return;
+
+      const html = await response.text();
+
+      const match = html.match(
+        /<meta\s+name=["']build["']\s+content=["']([^"']+)["']/i
+      );
+
+      if (!match) return;
+
+      const publishedBuild = match[1];
+
+      if (publishedBuild === BUILD) {
+        sessionStorage.removeItem("darkveil-reloaded");
+        return;
+      }
+
+      const newer =
+        publishedBuild.localeCompare(BUILD, undefined, {
+          numeric: true
+        }) > 0;
+
+      if (
+        newer &&
+        sessionStorage.getItem("darkveil-reloaded") !== publishedBuild
+      ) {
+        sessionStorage.setItem(
+          "darkveil-reloaded",
+          publishedBuild
+        );
+
+        location.reload();
+      }
+    } catch (error) {
+      // The movie can still run if the update check is unavailable.
+      console.log("Update check unavailable.");
+    }
+  }
+
+  /* ==========================================
+     STORY
+  ========================================== */
+
+  const story = [
+
+    {
+      scene: "city",
+      speaker: "NARRATOR",
+      text: "Blackhaven. A city of towering skyscrapers, endless rain, and secrets buried beneath its streets."
+    },
+
+    {
+      scene: "city",
+      speaker: "NARRATOR",
+      text: "Most people know Bailey Madison as the brilliant young CEO of M-Tech Industries. Almost nobody knows what he does after dark."
+    },
+
+    {
+      scene: "city",
+      speaker: "BAILEY MADISON",
+      text: "TIMOTHY, how is the energy project looking?"
+    },
+
+    {
+      scene: "lab",
+      speaker: "TIMOTHY",
+      text: "All systems are ready, Mr. Madison. Although I would recommend against testing an unknown energy source without additional safety checks."
+    },
+
+    {
+      scene: "lab",
+      speaker: "BAILEY MADISON",
+      text: "The calculations are solid. We have been working toward this for years."
+    },
+
+    {
+      scene: "lab",
+      speaker: "NARRATOR",
+      text: "Deep beneath the M-Tech facility, Bailey activates an experimental energy device. Something inside the machine begins to respond."
+    },
+
+    {
+      scene: "lab",
+      speaker: "TIMOTHY",
+      text: "Mr. Madison, I am detecting an energy reading that does not match any known pattern."
+    },
+
+    {
+      scene: "awakening",
+      speaker: "BAILEY MADISON",
+      text: "What is happening? TIMOTHY, shut it down!"
+    },
+
+    {
+      scene: "awakening",
+      speaker: "TIMOTHY",
+      text: "Attempting emergency shutdown. Warning. The containment system is failing."
+    },
+
+    {
+      scene: "awakening",
+      speaker: "NARRATOR",
+      text: "A burst of strange energy fills the laboratory. When the light fades, the machine is silent. But Bailey is no longer the same."
+    },
+
+    {
+      scene: "awakening",
+      speaker: "BAILEY MADISON",
+      text: "My hands... What is this?"
+    },
+
+    {
+      scene: "awakening",
+      speaker: "TIMOTHY",
+      text: "Mr. Madison, your body is producing an unusual energy signature. It appears to be connected to the shadows around you."
+    },
+
+    {
+      scene: "hq",
+      speaker: "NARRATOR",
+      text: "Over the following weeks, Bailey studies his new abilities inside a secret underground headquarters beneath an abandoned industrial building."
+    },
+
+    {
+      scene: "hq",
+      speaker: "TIMOTHY",
+      text: "Your new suit is ready, Mr. Madison. Nanotechnology systems are online."
+    },
+
+    {
+      scene: "hq",
+      speaker: "BAILEY MADISON",
+      text: "Activate Darkveil."
+    },
+
+    {
+      scene: "hq",
+      speaker: "TIMOTHY",
+      text: "Suit activation complete. Shadow-channeling systems online. Welcome back, Darkveil."
+    },
+
+    {
+      scene: "hq",
+      speaker: "NARRATOR",
+      text: "A black suit forms around Bailey. Purple energy lights his emblem and eyes. For the first time, he has a name for the person he is becoming."
+    },
+
+    {
+      scene: "hq",
+      speaker: "NATALIE BROOKS",
+      text: "Bailey, you have canceled three meetings, disappeared for days, and stopped answering your phone. Something is going on."
+    },
+
+    {
+      scene: "hq",
+      speaker: "BAILEY MADISON",
+      text: "Natalie, there are things I cannot explain yet."
+    },
+
+    {
+      scene: "hq",
+      speaker: "NATALIE BROOKS",
+      text: "Then I suppose I will have to figure them out myself."
+    },
+
+    {
+      scene: "bridge",
+      speaker: "TIMOTHY",
+      text: "Mr. Madison, an unusual energy signature has appeared near the Violet Crossing. It matches the readings from your experiment."
+    },
+
+    {
+      scene: "bridge",
+      speaker: "THE WRAITH",
+      text: "You opened the door, inventor. Now you will learn what was waiting behind it."
+    },
+
+    {
+      scene: "bridge",
+      speaker: "DARKVEIL",
+      text: "Who are you?"
+    },
+
+    {
+      scene: "bridge",
+      speaker: "THE WRAITH",
+      text: "I am what your world tried to forget."
+    },
+
+    {
+      scene: "bridge",
+      speaker: "TIMOTHY",
+      text: "Mr. Madison, I am detecting another emergency. Luke and his friend Sarah are nearby."
+    },
+
+    {
+      type: "choice",
+      id: "first",
+      title: "YOUR FIRST DECISION",
+      description: "The Wraith is moving toward the city. At the same time, Luke and Sarah are in danger nearby. What should Darkveil do?"
+    },
+
+    {
+      scene: "bridge",
+      speaker: "DARKVEIL",
+      text: "You are not getting anywhere near my family."
+    },
+
+    {
+      scene: "bridge",
+      speaker: "THE WRAITH",
+      text: "Your family? Interesting. I wonder how long you can keep your secrets from them."
+    },
+
+    {
+      scene: "hq",
+      speaker: "LUKE MADISON",
+      text: "Bailey? Is that really you under that mask?"
+    },
+
+    {
+      scene: "hq",
+      speaker: "BAILEY MADISON",
+      text: "Luke, I wanted to tell you. I just thought keeping you away from all this would keep you safe."
+    },
+
+    {
+      scene: "hq",
+      speaker: "LUKE MADISON",
+      text: "You should have trusted me. I am your brother, Bailey."
+    },
+
+    {
+      scene: "hq",
+      speaker: "NATALIE BROOKS",
+      text: "I knew you were hiding something. I did not expect you to be saving the entire city."
+    },
+
+    {
+      scene: "hq",
+      speaker: "BAILEY MADISON",
+      text: "I cannot do this alone. I need someone watching the city while I am out there."
+    },
+
+    {
+      scene: "hq",
+      speaker: "NATALIE BROOKS",
+      text: "Then I will be your eyes and ears. Call me Overwatch."
+    },
+
+    {
+      scene: "wraith",
+      speaker: "NARRATOR",
+      text: "The Wraith returns to the Violet Crossing, growing stronger as the city lights flicker. Darkveil finally discovers something unusual in its energy pattern."
+    },
+
+    {
+      scene: "wraith",
+      speaker: "TIMOTHY",
+      text: "I have found a name hidden inside the energy signature. Adrian Blackwood. A brilliant scientist whose identity disappeared from every public record."
+    },
+
+    {
+      scene: "wraith",
+      speaker: "DARKVEIL",
+      text: "Adrian Blackwood... You were human once."
+    },
+
+    {
+      scene: "wraith",
+      speaker: "THE WRAITH",
+      text: "I had a name. A life. And they took everything from me."
+    },
+
+    {
+      scene: "wraith",
+      speaker: "DARKVEIL",
+      text: "I can help you remember. But you have to stop."
+    },
+
+    {
+      type: "choice",
+      id: "second",
+      title: "THE FINAL DECISION",
+      description: "Darkveil discovers that the Wraith may be defeated by restoring Adrian's memories. But doing so could be unpredictable. What should he choose?"
+    }
+
+  ];
+
+  /* ==========================================
+     STORY PROGRESSION
+  ========================================== */
+
+  function showDialogue(line) {
+    if (!line) {
+      showCredits();
+      return;
+    }
+
+    if (line.type === "choice") {
+      showChoice(line);
+      return;
+    }
+
+    previousScene = currentScene;
+    currentScene = line.scene;
+
+    if (previousScene !== currentScene) {
+      transition = 1;
+      cameraZoom = 1.15;
+      cameraTarget = 1;
+      playSound(180, 0.35, 0.07);
+    }
+
+    speakerElement.textContent = line.speaker;
+    dialogueElement.textContent = line.text;
+
+    cameraTarget = line.scene === "wraith" ? 1.12 : 1;
+
+    continueButton.style.display = "block";
+  }
+
+  function advanceStory() {
+    if (!movieStarted) return;
+
+    currentLine++;
+
+    if (currentLine >= story.length) {
+      showCredits();
+      return;
+    }
+
+    showDialogue(story[currentLine]);
+  }
+
+  function showChoice(line) {
+    choicePanel.style.display = "flex";
+    continueButton.style.display = "none";
+
+    choiceTitle.textContent = line.title;
+    choiceDescription.textContent = line.description;
+
+    choiceButtons.innerHTML = "";
+
+    if (line.id === "first") {
+      addChoice(
+        "SAVE LUKE AND SARAH",
+        "Protect the people closest to Bailey.",
+        () => selectFirstChoice("save")
+      );
+
+      addChoice(
+        "FOLLOW THE WRAITH",
+        "Investigate the strange energy signal.",
+        () => selectFirstChoice("follow")
+      );
+    }
+
+    if (line.id === "second") {
+      addChoice(
+        "RESTORE ADRIAN'S MEMORIES",
+        "Give the person inside the Wraith a chance.",
+        () => selectSecondChoice("restore")
+      );
+
+      addChoice(
+        "CONTAIN THE WRAITH",
+        "Protect Blackhaven without risking the memory process.",
+        () => selectSecondChoice("contain")
+      );
+    }
+  }
+
+  function addChoice(title, description, callback) {
+    const button = document.createElement("button");
+
+    button.className = "choice-button";
+    button.textContent = title + " — " + description;
+
+    button.addEventListener("click", callback);
+
+    choiceButtons.appendChild(button);
+  }
+
+  function selectFirstChoice(choice) {
+    decisionOne = choice;
+
+    choicePanel.style.display = "none";
+
+    if (choice === "save") {
+      story.splice(
+        currentLine + 1,
+        0,
+        {
+          scene: "bridge",
+          speaker: "DARKVEIL",
+          text: "Luke! Sarah! Stay behind me. I will get you both somewhere safe."
+        },
+        {
+          scene: "bridge",
+          speaker: "LUKE MADISON",
+          text: "Bailey? What are you doing here?"
+        },
+        {
+          scene: "bridge",
+          speaker: "NARRATOR",
+          text: "Darkveil helps Luke and Sarah reach safety. The Wraith escapes before he can investigate its energy signature."
+        }
+      );
+    } else {
+      story.splice(
+        currentLine + 1,
+        0,
+        {
+          scene: "bridge",
+          speaker: "DARKVEIL",
+          text: "TIMOTHY, track that energy. I need to know what this thing really is."
+        },
+        {
+          scene: "bridge",
+          speaker: "TIMOTHY",
+          text: "Understood. I have recorded an unusual energy pattern. However, Luke and Sarah have been moved to safety by emergency services."
+        },
+        {
+          scene: "bridge",
+          speaker: "NARRATOR",
+          text: "Darkveil discovers a clue about the Wraith, but Luke begins to question why Bailey was nowhere to be found."
+        }
+      );
+    }
+
+    playSound(500, 0.2);
+    advanceStory();
+  }
+
+  function selectSecondChoice(choice) {
+    decisionTwo = choice;
+
+    choicePanel.style.display = "none";
+
+    if (choice === "restore") {
+      endingName = "THE FORGOTTEN MAN";
+
+      story.splice(
+        currentLine + 1,
+        0,
+        {
+          scene: "wraith",
+          speaker: "DARKVEIL",
+          text: "Adrian, remember who you were. You do not have to remain trapped in the darkness."
+        },
+        {
+          scene: "wraith",
+          speaker: "NARRATOR",
+          text: "Darkveil channels his shadow energy into the strange energy pattern. Images of Adrian's forgotten past begin to return."
+        },
+        {
+          scene: "wraith",
+          speaker: "ADRIAN BLACKWOOD",
+          text: "My name... Adrian. I remember now."
+        },
+        {
+          scene: "wraith",
+          speaker: "DARKVEIL",
+          text: "It is over, Adrian. You can choose what happens next."
+        },
+        {
+          scene: "ending",
+          speaker: "NARRATOR",
+          text: "The Wraith's red eyes fade. For the first time in years, Adrian Blackwood is no longer lost in the shadows. Blackhaven has a chance to heal."
+        }
+      );
+    } else {
+      endingName = "THE SHADOW REMAINS";
+
+      story.splice(
+        currentLine + 1,
+        0,
+        {
+          scene: "wraith",
+          speaker: "DARKVEIL",
+          text: "I cannot risk the entire city. TIMOTHY, activate the containment field!"
+        },
+        {
+          scene: "wraith",
+          speaker: "TIMOTHY",
+          text: "Containment field activated. The Wraith's energy is being contained."
+        },
+        {
+          scene: "wraith",
+          speaker: "THE WRAITH",
+          text: "You cannot keep me here forever, Darkveil."
+        },
+        {
+          scene: "ending",
+          speaker: "NARRATOR",
+          text: "The city is safe for now. But Adrian Blackwood's memories remain lost. Somewhere beneath Blackhaven, the mystery is far from over."
+        }
+      );
+    }
+
+    playSound(620, 0.4);
+    advanceStory();
+  }
+
+  /* ==========================================
+     MOVIE CONTROLS
+  ========================================== */
+
+  function beginMovie() {
+    checkForUpdates();
+
+    currentLine = 0;
+    currentScene = "city";
+    previousScene = "city";
+
+    decisionOne = null;
+    decisionTwo = null;
+    endingName = "";
+
+    movieStarted = true;
+
+    titleScreen.style.display = "none";
+    credits.style.display = "none";
+    choicePanel.style.display = "none";
+    movieScreen.style.display = "flex";
+
+    startAudio();
+
+    animationRunning = true;
+
+    showDialogue(story[currentLine]);
+    playSound(440, 0.35);
+
+    if (!animationFrame) {
+      animate();
+    }
+  }
+
+  function exitMovie() {
+    movieStarted = false;
+    animationRunning = false;
+
+    movieScreen.style.display = "none";
+    choicePanel.style.display = "none";
+    credits.style.display = "none";
+    titleScreen.style.display = "flex";
+
+    stopAudio();
+  }
+
+  function showCredits() {
+    movieStarted = false;
+    animationRunning = false;
+
+    movieScreen.style.display = "none";
+    choicePanel.style.display = "none";
+    credits.style.display = "flex";
+
+    const creditText = credits.querySelector("p");
+
+    creditText.innerHTML =
+      "THE SHADOWS OF BLACKHAVEN<br><br>" +
+      "An Original Interactive Animated Film<br><br>" +
+      "Ending: " + endingName + "<br><br>" +
+      "Created by You<br><br>" +
+      "Thank you for watching.";
+
+    stopAudio();
+  }
+
+  beginButton.addEventListener("click", beginMovie);
+
+  continueButton.addEventListener("click", advanceStory);
+
+  exitButton.addEventListener("click", exitMovie);
+
+  restartButton.addEventListener("click", beginMovie);
+
+  aboutButton.addEventListener("click", () => {
+    alert(
+      "DARKVEIL: THE SHADOWS OF BLACKHAVEN\n\n" +
+      "An original interactive superhero mystery.\n\n" +
+      "Follow Bailey Madison as he becomes Darkveil, " +
+      "discovers the power of shadows, and faces the mysterious Wraith.\n\n" +
+      "Your choices will determine the ending."
+    );
+  });
+
+  /* ==========================================
+     ANIMATION HELPERS
+  ========================================== */
+
+  function drawBackground() {
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+
+    gradient.addColorStop(0, "#080512");
+    gradient.addColorStop(0.6, "#19102a");
+    gradient.addColorStop(1, "#080611");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function drawStars(time) {
+    for (let i = 0; i < 45; i++) {
+      const x = (i * 173) % Math.max(width, 1);
+      const y = (i * 97) % Math.max(height * 0.65, 1);
+
+      const flicker = 0.3 + Math.abs(Math.sin(time * 0.001 + i)) * 0.7;
+
+      ctx.fillStyle = `rgba(205,175,255,${flicker})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  function drawCity(time) {
+    drawBackground();
+    drawStars(time);
+
+    // Moon
+    ctx.save();
+
+    ctx.shadowColor = "#a75cff";
+    ctx.shadowBlur = 45;
+    ctx.fillStyle = "#cbb5f1";
+    ctx.beginPath();
+    ctx.arc(width * 0.78, height * 0.22, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // City buildings
+    const buildingCount = 13;
+    const buildingWidth = width / buildingCount;
+
+    for (let i = 0; i < buildingCount; i++) {
+      const buildingHeight =
+        height * (0.25 + ((i * 37) % 35) / 100);
+
+      const x = i * buildingWidth;
+      const y = height - buildingHeight;
+
+      ctx.fillStyle = i % 2 === 0 ? "#090714" : "#120c20";
+
+      ctx.fillRect(
+        x,
+        y,
+        buildingWidth + 2,
+        buildingHeight
+      );
+
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 3; col++) {
+          if ((row + col + i) % 3 === 0) continue;
+
+          ctx.fillStyle = "#7f45bb";
+
+          ctx.globalAlpha = 0.2 + Math.abs(
+            Math.sin(time * 0.001 + i + row)
+          ) * 0.35;
+
+          ctx.fillRect(
+            x + 9 + col * 17,
+            y + 15 + row * 24,
             7,
-            11,
-            "#7f43a5"
+            10
           );
         }
       }
     }
-  }
-}
 
-function drawBridge(time) {
-  // The Violet Crossing
+    ctx.globalAlpha = 1;
 
-  line(0, 455, WIDTH, 455, "#9c4ed3", 5);
-
-  glow("#9b3cff", 20);
-
-  line(240, 230, 240, 455, "#a84bff", 9);
-  line(1000, 230, 1000, 455, "#a84bff", 9);
-
-  line(240, 230, 1000, 230, "#a84bff", 5);
-
-  for (let i = 0; i < 16; i++) {
-    const x = 260 + i * 48;
-    line(x, 230, x + 30, 455, "#7536aa", 2);
-  }
-
-  for (let i = 0; i < 30; i++) {
-    const x = i * 45;
-    const pulse = 0.5 + Math.sin(time * 3 + i) * 0.4;
-
-    ctx.globalAlpha = pulse;
-    circle(x, 455, 3, "#d8a1ff");
-  }
-
-  ctx.globalAlpha = 1;
-  clearGlow();
-}
-
-function drawRain(time) {
-  ctx.strokeStyle = "rgba(180,150,220,0.22)";
-  ctx.lineWidth = 1;
-
-  for (let i = 0; i < 100; i++) {
-    const x = (i * 137 + time * 85) % WIDTH;
-    const y = (i * 83 + time * 210) % HEIGHT;
+    // Violet Crossing
+    ctx.strokeStyle = "#a75cff";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#a75cff";
+    ctx.shadowBlur = 15;
 
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - 7, y + 24);
+    ctx.moveTo(width * 0.05, height * 0.7);
+    ctx.lineTo(width * 0.95, height * 0.7);
     ctx.stroke();
-  }
-}
 
-function drawCity(time) {
-  drawSky(time);
-  drawBuildings(time);
-  drawBridge(time);
-  drawRain(time);
-}
+    ctx.shadowBlur = 0;
 
-// ========================================
-// CHARACTERS
-// ========================================
+    // Bridge towers
+    [0.25, 0.75].forEach(position => {
+      const x = width * position;
 
-function drawHero(x, y, time, scale = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
+      ctx.strokeStyle = "#9b5be0";
+      ctx.lineWidth = 3;
 
-  const movement = Math.sin(time * 3) * 3;
+      ctx.beginPath();
+      ctx.moveTo(x, height * 0.35);
+      ctx.lineTo(x, height * 0.7);
+      ctx.stroke();
 
-  // Shadow beneath hero
-  circle(0, 0, 36, "rgba(0,0,0,0.4)");
-
-  // Legs
-  line(-12, -52, -20 + movement, -8, "#17141e", 15);
-  line(12, -52, 20 - movement, -8, "#17141e", 15);
-
-  // Body
-  glow("#8427d1", 10);
-  rect(-27, -130, 54, 82, "#17121f");
-  clearGlow();
-
-  // Arms
-  line(-25, -115, -42, -65, "#17121f", 14);
-  line(25, -115, 42, -65, "#17121f", 14);
-
-  // Head and mask
-  circle(0, -153, 27, "#100e17");
-
-  // Mask outline
-  glow("#8f39e8", 12);
-  ctx.strokeStyle = "#7832b2";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, -153, 27, 0, Math.PI * 2);
-  ctx.stroke();
-  clearGlow();
-
-  // Purple eyes
-  glow("#b54aff", 15);
-  rect(-15, -159, 10, 5, "#d89aff");
-  rect(5, -159, 10, 5, "#d89aff");
-  clearGlow();
-
-  // Crescent emblem
-  glow("#b04cff", 12);
-  circle(0, -110, 12, "#bd75ff");
-  circle(5, -114, 10, "#17121f");
-  clearGlow();
-
-  ctx.restore();
-}
-
-function drawBailey(x, y, time) {
-  ctx.save();
-  ctx.translate(x, y);
-
-  const movement = Math.sin(time * 2) * 2;
-
-  // Legs
-  line(-10, -50, -10, 0, "#24212b", 14);
-  line(10, -50, 10, 0, "#24212b", 14);
-
-  // Suit jacket
-  rect(-26, -120, 52, 75, "#17121f");
-  line(0, -116, 0, -50, "#a57ac2", 2);
-
-  // Head
-  circle(0, -145 + movement, 23, "#b8795f");
-
-  // Hair
-  ctx.beginPath();
-  ctx.arc(0, -151 + movement, 24, Math.PI, Math.PI * 2);
-  ctx.fillStyle = "#171018";
-  ctx.fill();
-
-  // Tie
-  ctx.fillStyle = "#7533a1";
-  ctx.beginPath();
-  ctx.moveTo(-5, -120);
-  ctx.lineTo(5, -120);
-  ctx.lineTo(0, -85);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function drawWraith(x, y, time, scale = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-
-  const pulse = Math.sin(time * 3) * 9;
-
-  glow("#510d20", 30);
-
-  // Living shadow body
-  for (let i = 0; i < 8; i++) {
-    const angle = time * 0.6 + i * Math.PI / 4;
-
-    const sx = Math.cos(angle) * (28 + pulse);
-    const sy = Math.sin(angle) * (38 + pulse);
-
-    circle(sx, sy - 80, 26, "#08060c");
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x, height * 0.35 + i * 25);
+        ctx.lineTo(x - 55, height * 0.7);
+        ctx.stroke();
+      }
+    });
   }
 
-  circle(0, -100, 39, "#08060c");
-  rect(-31, -80, 62, 90, "#08060c");
+  function drawLaboratory(time) {
+    drawBackground();
 
-  // Shadow extensions
-  for (let i = 0; i < 5; i++) {
-    const wave = Math.sin(time * 3 + i) * 20;
+    // Floor
+    ctx.fillStyle = "#11101d";
+    ctx.fillRect(0, height * 0.7, width, height * 0.3);
 
-    line(
-      (i - 2) * 12,
-      -45,
-      (i - 2) * 35 + wave,
-      30 + Math.sin(time * 2 + i) * 20,
-      "#100713",
-      12
-    );
-  }
-
-  // Red eyes
-  glow("#ff173b", 22);
-  circle(-13, -105, 6, "#ff1745");
-  circle(13, -105, 6, "#ff1745");
-  clearGlow();
-
-  ctx.restore();
-}
-
-// ========================================
-// LABORATORY AND HEADQUARTERS
-// ========================================
-
-function drawLaboratory(time) {
-  rect(0, 0, WIDTH, HEIGHT, "#090b16");
-
-  // Wall panels
-  for (let i = 0; i < 8; i++) {
-    rect(i * 165, 0, 150, 720, "#101625");
-    line(i * 165, 0, i * 165, 720, "#30204a", 3);
-  }
-
-  // Floor
-  rect(0, 540, WIDTH, 180, "#171321");
-
-  // Energy containment chamber
-  glow("#923cff", 35);
-  rect(490, 170, 300, 340, "#1b1531");
-
-  ctx.strokeStyle = "#a75cff";
-  ctx.lineWidth = 5;
-  ctx.strokeRect(490, 170, 300, 340);
-
-  circle(
-    640,
-    335,
-    80 + Math.sin(time * 3) * 8,
-    "rgba(130,40,210,0.25)"
-  );
-
-  circle(
-    640,
-    335,
-    48 + Math.sin(time * 5) * 8,
-    "#6523a0"
-  );
-
-  circle(640, 335, 23, "#c18aff");
-  clearGlow();
-
-  // Computer displays
-  for (let i = 0; i < 4; i++) {
-    rect(80 + i * 280, 65, 180, 100, "#17152c");
-    ctx.strokeStyle = "#8b42bd";
-    ctx.strokeRect(80 + i * 280, 65, 180, 100);
-
-    line(
-      95 + i * 280,
-      120,
-      235 + i * 280,
-      120 + Math.sin(time * 3 + i) * 20,
-      "#b46aff",
-      3
-    );
-  }
-}
-
-function drawHeadquarters(time) {
-  rect(0, 0, WIDTH, HEIGHT, "#080610");
-
-  for (let i = 0; i < 8; i++) {
-    rect(i * 170, 0, 150, 720, "#100d1c");
-    line(i * 170, 0, i * 170, 720, "#49246a", 3);
-  }
-
-  // Holographic city map
-  glow("#9b44ff", 25);
-  circle(640, 300, 160, "rgba(100,40,180,0.1)");
-
-  ctx.strokeStyle = "#a34aff";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(640, 300, 190, 95, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  for (let i = 0; i < 9; i++) {
-    const x = 500 + i * 34;
-    const h = 30 + ((i * 37) % 100);
-
-    rect(x, 350 - h, 20, h, "#8d3dc2");
-  }
-
-  line(450, 350, 830, 350, "#b36bff", 2);
-
-  clearGlow();
-
-  // Control desks
-  rect(150, 530, 300, 90, "#171224");
-  rect(830, 530, 300, 90, "#171224");
-
-  glow("#8136bb", 12);
-  line(180, 545, 420, 545, "#bd72ff", 3);
-  line(860, 545, 1100, 545, "#bd72ff", 3);
-  clearGlow();
-}
-
-// ========================================
-// SCENE DRAWING
-// ========================================
-
-function drawScene(index, localTime, globalTime) {
-  ctx.clearRect(0, 0, WIDTH, HEIGHT);
-
-  ctx.save();
-
-  // Cinematic camera movement
-  let zoom = 1;
-  let panX = 0;
-  let panY = 0;
-
-  if (index === 0) {
-    zoom = 1 + Math.sin(localTime * 0.3) * 0.025;
-    panX = Math.sin(localTime * 0.4) * 18;
-  }
-
-  if (index === 1) {
-    zoom = 1 + Math.sin(localTime * 0.5) * 0.035;
-  }
-
-  if (index === 2) {
-    zoom = 1.02 + Math.sin(localTime * 0.8) * 0.04;
-    panX = Math.sin(localTime * 0.7) * 30;
-  }
-
-  if (index === 3) {
-    zoom = 1.04 + Math.sin(localTime * 0.7) * 0.06;
-    panX = Math.sin(localTime * 0.6) * 40;
-  }
-
-  if (index === 4) {
-    zoom = 1.03 + Math.sin(localTime * 0.3) * 0.025;
-  }
-
-  ctx.translate(WIDTH / 2 + panX, HEIGHT / 2 + panY);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-WIDTH / 2, -HEIGHT / 2);
-
-  if (index === 0) {
-    drawCity(globalTime);
-
-    drawBailey(640, 650, localTime);
-
-    text("M-TECH INDUSTRIES", 640, 90, 27, "#d1a3f4");
-    text("THE FUTURE OF TECHNOLOGY", 640, 125, 14, "#9e79b8");
-
-    text("BLACKHAVEN", 640, 220, 45, "#ffffff");
-    text("A CITY THAT NEVER SLEEPS", 640, 260, 15, "#c49ae9");
-  }
-
-  if (index === 1) {
-    drawLaboratory(localTime);
-
-    drawBailey(360, 650, localTime);
-
-    if (localTime < 20) {
-      text("M-TECH EXPERIMENTAL ENERGY LAB", 640, 45, 20, "#d4a4ff");
-    } else {
-      drawWraith(640, 350, localTime, 1.3);
-      glow("#a744ff", 25);
-      circle(640, 335, 130 + Math.sin(localTime * 4) * 15,
-        "rgba(150,50,255,0.12)");
-      clearGlow();
+    // Wall lights
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = "#4b2c70";
+      ctx.fillRect(i * width / 6, height * 0.15, 3, height * 0.5);
     }
 
-    if (localTime > 23) {
-      for (let i = 0; i < 10; i++) {
-        const x = 640 + Math.cos(localTime * 4 + i) * 140;
-        const y = 335 + Math.sin(localTime * 3 + i) * 130;
+    // Central energy machine
+    const pulse = 1 + Math.sin(time * 0.003) * 0.08;
 
-        circle(x, y, 4, "#c38aff");
+    ctx.save();
+    ctx.translate(width * 0.55, height * 0.48);
+    ctx.scale(pulse, pulse);
+
+    ctx.shadowColor = "#a75cff";
+    ctx.shadowBlur = 35;
+
+    ctx.strokeStyle = "#b879ff";
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 65, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#6b32a7";
+    ctx.beginPath();
+    ctx.arc(0, 0, 30, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Equipment
+    ctx.fillStyle = "#242034";
+    ctx.fillRect(width * 0.08, height * 0.42, 100, 140);
+    ctx.fillRect(width * 0.78, height * 0.4, 120, 160);
+
+    ctx.fillStyle = "#a75cff";
+    ctx.fillRect(width * 0.1, height * 0.46, 60, 5);
+    ctx.fillRect(width * 0.8, height * 0.44, 70, 5);
+
+    drawCharacter(width * 0.3, height * 0.72, 0.85, "bailey", time);
+  }
+
+  function drawAwakening(time) {
+    drawBackground();
+
+    const pulse = 40 + Math.sin(time * 0.004) * 12;
+
+    ctx.save();
+
+    ctx.shadowColor = "#a75cff";
+    ctx.shadowBlur = 50;
+    ctx.fillStyle = "rgba(151, 76, 255, 0.55)";
+
+    ctx.beginPath();
+    ctx.arc(width * 0.5, height * 0.42, pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Energy rays
+    for (let i = 0; i < 12; i++) {
+      const angle = time * 0.0005 + i * Math.PI / 6;
+
+      ctx.strokeStyle = "rgba(175, 110, 255, 0.5)";
+      ctx.lineWidth = 3;
+
+      ctx.beginPath();
+      ctx.moveTo(width * 0.5, height * 0.42);
+
+      ctx.lineTo(
+        width * 0.5 + Math.cos(angle) * 140,
+        height * 0.42 + Math.sin(angle) * 140
+      );
+
+      ctx.stroke();
+    }
+
+    drawCharacter(width * 0.5, height * 0.78, 1.1, "bailey", time);
+  }
+
+  function drawHeadquarters(time) {
+    drawBackground();
+
+    // Holographic displays
+    for (let i = 0; i < 3; i++) {
+      const x = width * (0.16 + i * 0.29);
+
+      ctx.fillStyle = "rgba(93, 39, 150, 0.25)";
+      ctx.fillRect(x, height * 0.2, 150, 100);
+
+      ctx.strokeStyle = "#a75cff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, height * 0.2, 150, 100);
+
+      ctx.fillStyle = "#d0a6ff";
+
+      for (let j = 0; j < 4; j++) {
+        ctx.fillRect(
+          x + 15,
+          height * 0.23 + j * 19,
+          random(30, 110),
+          3
+        );
+      }
+    }
+
+    // Floor
+    ctx.fillStyle = "#100d1c";
+    ctx.fillRect(0, height * 0.77, width, height * 0.23);
+
+    // Suit chamber
+    ctx.strokeStyle = "#9e55dd";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(width * 0.4, height * 0.36, 140, 190);
+
+    ctx.fillStyle = "rgba(130, 64, 205, 0.12)";
+    ctx.fillRect(width * 0.4, height * 0.36, 140, 190);
+
+    drawCharacter(width * 0.47, height * 0.77, 0.9, "darkveil", time);
+  }
+
+  function drawBridge(time) {
+    drawCity(time);
+
+    // Foreground bridge deck
+    ctx.fillStyle = "#100c1b";
+    ctx.fillRect(0, height * 0.72, width, height * 0.28);
+
+    ctx.strokeStyle = "#a75cff";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.72);
+    ctx.lineTo(width, height * 0.72);
+    ctx.stroke();
+
+    drawCharacter(width * 0.28, height * 0.85, 1.1, "darkveil", time);
+
+    // Distant figures
+    drawCharacter(width * 0.78, height * 0.86, 0.55, "person", time);
+
+    drawWraith(width * 0.75, height * 0.55, time);
+  }
+
+  function drawWraithScene(time) {
+    drawBackground();
+
+    // Shadow atmosphere
+    const gradient = ctx.createRadialGradient(
+      width * 0.72,
+      height * 0.5,
+      15,
+      width * 0.72,
+      height * 0.5,
+      width * 0.65
+    );
+
+    gradient.addColorStop(0, "#301044");
+    gradient.addColorStop(1, "#05040b");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+
+    drawCharacter(width * 0.25, height * 0.83, 1.2, "darkveil", time);
+    drawWraith(width * 0.72, height * 0.58, time);
+  }
+
+  function drawEnding(time) {
+    drawBackground();
+
+    ctx.fillStyle = "rgba(119, 65, 166, 0.14)";
+    ctx.fillRect(0, height * 0.6, width, height * 0.4);
+
+    drawCity(time);
+
+    drawCharacter(width * 0.5, height * 0.85, 1.25, "darkveil", time);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#d5b6ff";
+    ctx.font = "bold 22px Arial";
+
+    ctx.shadowColor = "#9e55dd";
+    ctx.shadowBlur = 20;
+
+    ctx.fillText(
+      endingName || "DARKVEIL",
+      width / 2,
+      height * 0.22
+    );
+
+    ctx.shadowBlur = 0;
+  }
+
+  /* ==========================================
+     CHARACTER DRAWING
+  ========================================== */
+
+  function drawCharacter(x, y, scale, type, time) {
+    ctx.save();
+
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const isHero = type === "darkveil";
+    const bodyColor = isHero ? "#090910" : "#181320";
+
+    // Shadow
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 33, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs
+    ctx.fillStyle = bodyColor;
+
+    ctx.fillRect(-18, -45, 14, 48);
+    ctx.fillRect(5, -45, 14, 48);
+
+    // Body
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(-25, -115);
+    ctx.lineTo(25, -115);
+    ctx.lineTo(31, -48);
+    ctx.lineTo(-31, -48);
+    ctx.closePath();
+    ctx.fill();
+
+    // Arms
+    ctx.strokeStyle = bodyColor;
+    ctx.lineWidth = 13;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(-22, -105);
+    ctx.lineTo(-38, -60);
+    ctx.moveTo(22, -105);
+    ctx.lineTo(38, -60);
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = isHero ? "#08080e" : "#b98768";
+    ctx.beginPath();
+    ctx.arc(0, -135, 19, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isHero) {
+      // Darkveil mask
+      ctx.fillStyle = "#100b1b";
+      ctx.fillRect(-18, -145, 36, 17);
+
+      // Purple eyes
+      ctx.shadowColor = "#b66aff";
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = "#d8aaff";
+
+      ctx.fillRect(-12, -137, 8, 3);
+      ctx.fillRect(4, -137, 8, 3);
+
+      ctx.shadowBlur = 0;
+
+      // Crescent emblem
+      ctx.strokeStyle = "#b66aff";
+      ctx.lineWidth = 3;
+
+      ctx.beginPath();
+      ctx.arc(0, -95, 9, -1.1, 1.1);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(5, -95, 8, -1.1, 1.1);
+      ctx.stroke();
+
+      // Energy around arms
+      ctx.strokeStyle = "rgba(169, 91, 255, 0.75)";
+      ctx.lineWidth = 3;
+
+      ctx.beginPath();
+      ctx.moveTo(-38, -60);
+      ctx.lineTo(-48, -45);
+      ctx.moveTo(38, -60);
+      ctx.lineTo(48, -45);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawWraith(x, y, time) {
+    ctx.save();
+
+    ctx.translate(x, y);
+
+    const pulse = 1 + Math.sin(time * 0.003) * 0.08;
+
+    ctx.scale(pulse, pulse);
+
+    // Shadow body
+    ctx.shadowColor = "#4c155d";
+    ctx.shadowBlur = 45;
+
+    const gradient = ctx.createRadialGradient(
+      0, -80, 5,
+      0, -80, 90
+    );
+
+    gradient.addColorStop(0, "#35203e");
+    gradient.addColorStop(0.55, "#140d1d");
+    gradient.addColorStop(1, "rgba(5,4,11,0)");
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+    ctx.ellipse(0, -75, 65, 100, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Moving shadow extensions
+    ctx.strokeStyle = "#24112f";
+    ctx.lineWidth = 13;
+    ctx.lineCap = "round";
+
+    for (let i = 0; i < 4; i++) {
+      const sway = Math.sin(time * 0.002 + i) * 20;
+
+      ctx.beginPath();
+      ctx.moveTo((i - 1.5) * 20, -70);
+      ctx.quadraticCurveTo(
+        sway + i * 18,
+        -140,
+        sway + (i - 1.5) * 45,
+        -190
+      );
+      ctx.stroke();
+    }
+
+    // Red eyes
+    ctx.shadowColor = "#ff2020";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "#ff3030";
+
+    ctx.fillRect(-24, -108, 14, 5);
+    ctx.fillRect(10, -108, 14, 5);
+
+    ctx.restore();
+  }
+
+  /* ==========================================
+     PARTICLES AND RAIN
+  ========================================== */
+
+  function drawParticles() {
+    particles.forEach(particle => {
+      particle.y += particle.speed;
+      particle.x -= 0.4;
+
+      if (particle.y > height) {
+        particle.y = -5;
+        particle.x = random(0, width);
+      }
+
+      if (particle.x < 0) {
+        particle.x = width;
+      }
+
+      ctx.fillStyle =
+        `rgba(183, 140, 255, ${particle.alpha})`;
+
+      ctx.fillRect(
+        particle.x,
+        particle.y,
+        particle.size,
+        particle.size
+      );
+    });
+  }
+
+  function drawRain() {
+    ctx.strokeStyle = "rgba(190, 175, 220, 0.18)";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i < 45; i++) {
+      const x = (i * 83 + animationFrame * 1.5) % width;
+      const y = (i * 47 + animationFrame * 4) % height;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 7, y + 18);
+      ctx.stroke();
+    }
+  }
+
+  /* ==========================================
+     CAMERA AND SCENE RENDERING
+  ========================================== */
+
+  function renderScene(time) {
+    ctx.clearRect(0, 0, width, height);
+
+    cameraZoom += (cameraTarget - cameraZoom) * 0.025;
+    cameraPan = Math.sin(time * 0.0005) * 9;
+
+    ctx.save();
+
+    ctx.translate(width / 2 + cameraPan, height / 2);
+    ctx.scale(cameraZoom, cameraZoom);
+    ctx.translate(-width / 2, -height / 2);
+
+    switch (currentScene) {
+      case "city":
+        drawCity(time);
+        drawCharacter(width * 0.5, height * 0.86, 1, "darkveil", time);
+        break;
+
+      case "lab":
+        drawLaboratory(time);
+        break;
+
+      case "awakening":
+        drawAwakening(time);
+        break;
+
+      case "hq":
+        drawHeadquarters(time);
+        break;
+
+      case "bridge":
+        drawBridge(time);
+        break;
+
+      case "wraith":
+        drawWraithScene(time);
+        break;
+
+      case "ending":
+        drawEnding(time);
+        break;
+
+      default:
+        drawCity(time);
+    }
+
+    drawRain();
+    drawParticles();
+
+    ctx.restore();
+
+    // Smooth scene transition
+    if (transition > 0) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${transition})`;
+      ctx.fillRect(0, 0, width, height);
+
+      transition -= 0.012;
+
+      if (transition < 0) {
+        transition = 0;
       }
     }
   }
 
-  if (index === 2) {
-    drawCity(globalTime);
-
-    drawHeadquarters(localTime);
-
-    // Transformation silhouette
-    if (localTime < 20) {
-      drawBailey(640, 650, localTime);
-    } else {
-      drawHero(640, 650, localTime, 1.4);
+  function animate(time = 0) {
+    if (!animationRunning) {
+      animationFrame = 0;
+      return;
     }
 
-    text("DARKVEIL SYSTEM ONLINE", 640, 80, 24, "#c18aff");
-    text("TIMOTHY: HEADQUARTERS READY", 640, 115, 13, "#c6a1e0");
+    renderScene(time);
+
+    animationFrame = requestAnimationFrame(animate);
   }
 
-  if (index === 3) {
-    drawCity(globalTime);
+  /* ==========================================
+     STARTUP
+  ========================================== */
 
-    drawHero(380, 650, localTime, 1.25);
-    drawWraith(900, 620, localTime, 1.7);
+  checkForUpdates();
 
-    glow("#9f4aff", 15);
-    line(430, 480, 760, 440, "#a24aff", 5);
-    clearGlow();
-
-    if (localTime > 20) {
-      text("THE WRAITH", 900, 300, 27, "#ff455e");
-    }
-
-    if (localTime > 29) {
-      text("ADRIAN BLACKWOOD", 640, 100, 26, "#d6b2f0");
-    }
-  }
-
-  if (index === 4) {
-    drawCity(globalTime);
-
-    if (restoredMemories) {
-      drawHero(380, 650, localTime, 1.3);
-      drawWraith(900, 620, localTime * 0.7, 1.1);
-
-      glow("#b76aff", 35);
-      circle(900, 510, 150 + Math.sin(localTime * 2) * 15,
-        "rgba(180,100,255,0.22)");
-      clearGlow();
-
-      text("THE MEMORIES RETURN", 640, 110, 27, "#d5a4ff");
-    } else {
-      drawHero(380, 650, localTime, 1.3);
-      drawWraith(900, 620, localTime, 1.5);
-
-      text("THE SHADOW REMAINS", 640, 110, 27, "#ff5c78");
-    }
-  }
-
-  if (index === 5) {
-    drawCity(globalTime);
-
-    drawHero(640, 650, localTime, 1.3);
-
-    text("DARKVEIL", 640, 220, 65, "#d9b4ff");
-    text("BLACKHAVEN WILL REMEMBER", 640, 270, 19, "#ffffff");
-  }
-
-  ctx.restore();
-
-  // Scene transition fade
-  const fadeIn = Math.min(1, localTime / 2);
-  const fadeOut = Math.min(1, (scenes[index].duration - localTime) / 2);
-  const fade = Math.min(fadeIn, fadeOut);
-
-  ctx.fillStyle = `rgba(0,0,0,${1 - fade})`;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-}
-
-// ========================================
-// DIALOGUE
-// ========================================
-
-const dialogue = [
-  [
-    [2, "NARRATOR", "In a city where darkness hides more than secrets, one man is about to change everything."],
-    [10, "NARRATOR", "Welcome to Blackhaven. A city of towering buildings, brilliant technology, and hidden dangers."],
-    [19, "BAILEY MADISON", "M-Tech's energy research is almost ready. We are closer than ever."],
-    [28, "NARRATOR", "But some discoveries were never meant to be made."]
-  ],
-  [
-    [2, "TIMOTHY", "Mr. Madison, the experimental energy readings are increasing."],
-    [11, "BAILEY", "That's impossible. The containment system should be stable."],
-    [20, "TIMOTHY", "Warning. Energy containment failure detected."],
-    [27, "THE WRAITH", "At last... freedom."],
-    [35, "BAILEY", "TIMOTHY! What have I released?"]
-  ],
-  [
-    [2, "TIMOTHY", "Mr. Madison, the energy has spread across Blackhaven."],
-    [11, "BAILEY", "Then I need to stop it."],
-    [19, "TIMOTHY", "Your suit systems are ready."],
-    [25, "OVERWATCH", "Bailey, multiple emergency signals are appearing across the city."],
-    [33, "BAILEY", "Then let's get to work."]
-  ],
-  [
-    [2, "THE WRAITH", "You cannot understand what you have awakened."],
-    [12, "DARKVEIL", "Who are you? What do you want?"],
-    [22, "THE WRAITH", "They took everything from me."],
-    [29, "TIMOTHY", "Mr. Madison, I found an archived identity."],
-    [35, "TIMOTHY", "The name is Adrian Blackwood."],
-    [42, "DARKVEIL", "Adrian... what happened to you?"]
-  ],
-  [
-    [2, "OVERWATCH", "Bailey, the city is depending on you."],
-    [10, "DARKVEIL", "I know. But there's more to this than a fight."],
-    [20, "TIMOTHY", "Mr. Madison, the final decision is yours."],
-    [29, "NARRATOR", "Sometimes the greatest victory is not destroying the darkness..."]
-  ],
-  [
-    [2, "NARRATOR", "Blackhaven's story is far from over."],
-    [8, "NARRATOR", "Some secrets remain buried. Some shadows never disappear."]
-  ]
-];
-
-function updateDialogue(sceneIndex, localTime) {
-  const lines = dialogue[sceneIndex] || [];
-  let active = null;
-
-  for (const line of lines) {
-    if (localTime >= line[0]) active = line;
-  }
-
-  if (!active) {
-    dialogueBox.classList.add("hidden");
-    return;
-  }
-
-  const key = sceneIndex + "-" + active[0];
-
-  if (key !== lastDialogueKey) {
-    lastDialogueKey = key;
-    speakerElement.textContent = active[1];
-    dialogueText.textContent = "";
-  }
-
-  dialogueBox.classList.remove("hidden");
-
-  const elapsed = localTime - active[0];
-  const characterCount = Math.floor(elapsed * 35);
-
-  dialogueText.textContent = active[2].slice(0, characterCount);
-}
-
-// ========================================
-// SCENE TIMING
-// ========================================
-
-function getScene(globalTime) {
-  let start = 0;
-
-  for (let i = 0; i < scenes.length; i++) {
-    const end = start + scenes[i].duration;
-
-    if (globalTime < end || i === scenes.length - 1) {
-      return {
-        index: i,
-        localTime: globalTime - start,
-        start: start
-      };
-    }
-
-    start = end;
-  }
-
-  return {
-    index: 0,
-    localTime: 0,
-    start: 0
-  };
-}
-
-function formatTime(seconds) {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
-// ========================================
-// VIEWER DECISIONS
-// ========================================
-
-function openChoice(number) {
-  playing = false;
-  waitingForChoice = true;
-
-  dialogueBox.classList.add("hidden");
-
-  choiceScreen.style.display = "flex";
-  choiceButtons.innerHTML = "";
-
-  if (number === 1) {
-    choiceTitle.textContent = "THE EMERGENCY";
-
-    choiceDescription.textContent =
-      "OVERWATCH has detected two critical events. Civilians are in danger near The Violet Crossing, but The Wraith's energy signal is moving toward the industrial district. What should Darkveil do?";
-
-    addChoiceButton(
-      "SAVE THE CIVILIANS",
-      () => {
-        savedCivilians = true;
-        investigatedSignal = false;
-
-        playEffect("reveal");
-
-        resumeMovie();
-      }
-    );
-
-    addChoiceButton(
-      "INVESTIGATE THE ENERGY SIGNAL",
-      () => {
-        savedCivilians = false;
-        investigatedSignal = true;
-
-        playEffect("energy");
-
-        resumeMovie();
-      }
-    );
-  }
-
-  if (number === 2) {
-    choiceTitle.textContent = "THE FINAL DECISION";
-
-    choiceDescription.textContent =
-      "Darkveil has discovered that The Wraith was once Adrian Blackwood. The only way to truly defeat it is to help it remember its past. What will you choose?";
-
-    addChoiceButton(
-      "HELP ADRIAN REMEMBER",
-      () => {
-        restoredMemories = true;
-        containedWraith = false;
-        finalEnding = "memory";
-
-        playEffect("reveal");
-
-        resumeMovie();
-      }
-    );
-
-    addChoiceButton(
-      "CONTAIN THE WRAITH",
-      () => {
-        restoredMemories = false;
-        containedWraith = true;
-        finalEnding = "containment";
-
-        playEffect("shadow");
-
-        resumeMovie();
-      }
-    );
-  }
-}
-
-function addChoiceButton(label, callback) {
-  const button = document.createElement("button");
-
-  button.textContent = label;
-
-  button.addEventListener("click", callback);
-
-  choiceButtons.appendChild(button);
-}
-
-function resumeMovie() {
-  waitingForChoice = false;
-  choiceScreen.style.display = "none";
-  playing = true;
-
-  lastFrame = performance.now();
-}
-
-// ========================================
-// ENDINGS
-// ========================================
-
-function showEnding() {
-  playing = false;
-  waitingForChoice = false;
-
-  stopMusic();
-
-  dialogueBox.classList.add("hidden");
-  sceneName.textContent = "";
-
-  if (restoredMemories) {
-    document.getElementById("endingTitle").textContent =
-      "THE FORGOTTEN MAN";
-
-    document.getElementById("endingDescription").textContent =
-      "Bailey reaches through the darkness and helps Adrian remember his human past. The Wraith's anger begins to fade as the memories return. Blackhaven is given a chance at peace. But the truth about the organization that transformed Adrian remains a mystery...";
-  } else {
-    document.getElementById("endingTitle").textContent =
-      "THE SHADOW REMAINS";
-
-    document.getElementById("endingDescription").textContent =
-      "Darkveil contains The Wraith and prevents further destruction in Blackhaven. But Adrian's memories remain lost. The threat has been stopped for now, not truly defeated. Somewhere beneath the city, the secrets of Adrian Blackwood remain buried...";
-  }
-
-  endingScreen.style.display = "flex";
-}
-
-// ========================================
-// MAIN ANIMATION LOOP
-// ========================================
-
-function animate(timestamp) {
-  if (!playing) return;
-
-  const delta = Math.min(
-    (timestamp - lastFrame) / 1000,
-    0.05
-  );
-
-  lastFrame = timestamp;
-
-  movieTime += delta;
-
-  // First decision: near the end of Scene 3.
-  const firstChoiceTime = 35 + 42 + 31;
-
-  // Second decision: during Scene 4.
-  const secondChoiceTime = 35 + 42 + 40 + 36;
-
-  if (!choiceOneComplete && movieTime >= firstChoiceTime) {
-    choiceOneComplete = true;
-    openChoice(1);
-    return;
-  }
-
-  if (!choiceTwoComplete && movieTime >= secondChoiceTime) {
-    choiceTwoComplete = true;
-    openChoice(2);
-    return;
-  }
-
-  if (movieTime >= totalDuration) {
-    showEnding();
-    return;
-  }
-
-  const current = getScene(movieTime);
-
-  drawScene(
-    current.index,
-    current.localTime,
-    movieTime
-  );
-
-  updateDialogue(
-    current.index,
-    current.localTime
-  );
-
-  sceneName.textContent = scenes[current.index].name;
-
-  movieTimer.textContent =
-    formatTime(movieTime) + " / " + formatTime(totalDuration);
-
-  animationId = requestAnimationFrame(animate);
-}
-
-// ========================================
-// START AND RESTART
-// ========================================
-
-async function startMovie() {
-  const newerVersion = await checkForUpdates();
-
-  if (newerVersion) return;
-
-  titleScreen.style.display = "none";
-  endingScreen.style.display = "none";
-
-  movieTime = 0;
-
-  choiceOneComplete = false;
-  choiceTwoComplete = false;
-
-  savedCivilians = false;
-  investigatedSignal = false;
-  restoredMemories = false;
-  containedWraith = false;
-
-  finalEnding = "";
-  lastDialogueKey = "";
-
-  choiceScreen.style.display = "none";
-  dialogueBox.classList.add("hidden");
-
-  initializeAudio();
-
-  if (audioContext) {
-    audioContext.resume();
-  }
-
-  playEffect("transition");
-
-  playing = true;
-  waitingForChoice = false;
-
-  lastFrame = performance.now();
-
-  cancelAnimationFrame(animationId);
-
-  animationId = requestAnimationFrame(animate);
-}
-
-async function restartMovie() {
-  await startMovie();
-}
-
-// ========================================
-// SOUND CONTROL
-// ========================================
-
-soundButton.addEventListener("click", () => {
-  soundEnabled = !soundEnabled;
-
-  soundButton.textContent =
-    soundEnabled ? "SOUND: ON" : "SOUND: OFF";
-
-  if (masterGain && audioContext) {
-    masterGain.gain.setTargetAtTime(
-      soundEnabled ? 0.18 : 0,
-      audioContext.currentTime,
-      0.15
-    );
-  }
-
-  if (soundEnabled && audioContext) {
-    audioContext.resume();
-  }
-});
-
-// ========================================
-// BUTTON EVENTS
-// ========================================
-
-startButton.addEventListener("click", startMovie);
-
-restartButton.addEventListener("click", restartMovie);
-
-// ========================================
-// INITIAL SCREEN
-// ========================================
-
-ctx.fillStyle = "#05030b";
-ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-// Check for a newer published version on page load.
-// No update checks happen during playback.
-
-checkForUpdates();
+})();
